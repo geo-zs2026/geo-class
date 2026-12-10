@@ -1,0 +1,63 @@
+/* ===================================================================
+   网站内容清单 —— 以后新增模型，只要在 TOPICS 里加一项即可
+   （详细步骤见根目录「如何添加新模型.md」）
+
+   字段说明：
+     id       唯一英文标识，也是文件夹名，例如 'sanquan'
+     status   'ready' 已上线 / 'soon' 计划中
+     volume   教材册次（首页按它生成筛选按钮）
+     book     卡片上显示的完整出处
+     title    标题
+     desc     简介（一两句话）
+     tags     小标签
+     cover    封面图（相对网站根目录）
+     model    交互模型入口
+     page     讲解页（可选）
+     video    演示视频（可选）：{ src, poster, length, chapters: [[秒, '说明'], ...] }
+     icon     计划中的专题没有封面时显示的表情
+   =================================================================== */
+window.SITE = {
+  name: '地理可视化课堂',
+  author: '一名高中生',            // ← 改成你的名字或昵称
+  douyin: '',                       // ← 可填抖音号，例如 '@xxxx'
+  year: 2026,
+};
+
+window.TOPICS = [
+  {
+    id: 'sanquan', status: 'ready',
+    volume: '选择性必修1',
+    book: '湘教版 · 选择性必修1 · 第三章 大气的运动',
+    title: '三圈环流与气压带、风带',
+    desc: '7 个气压带、6 个风带、三圈环流的形成过程。地球可在立体与平面间展开，每个带都能单独演示，含成云致雨、地转偏向与季节移动动画。',
+    tags: ['3D 交互', '立体⇄平面', '演示视频', '课堂小测'],
+    cover: 'media/sanquan-cover.jpg',
+    model: 'models/sanquan/index.html',
+    page: 'topic/sanquan.html',
+    video: {
+      src: 'media/sanquan.mp4', poster: 'media/sanquan-cover.jpg', length: '1:55',
+      chapters: [[8, '形成过程 · 六步动画'], [58, '赤道低压 · 成云致雨'], [75, '西风带 · 地转偏向'], [93, '立体展开为平面'], [100, '信风带']],
+    },
+  },
+  {
+    id: 'earth-motion', status: 'soon', icon: '🌏',
+    volume: '选择性必修1',
+    book: '湘教版 · 选择性必修1 · 第一章 地球的运动',
+    title: '地球的自转与公转',
+    desc: '昼夜交替、地方时、太阳直射点移动、昼夜长短与正午太阳高度的变化。',
+  },
+  {
+    id: 'heating', status: 'soon', icon: '☀️',
+    volume: '必修第一册',
+    book: '湘教版 · 必修第一册 · 第三章 地球上的大气',
+    title: '大气受热过程',
+    desc: '太阳辐射、地面辐射、大气逆辐射，以及大气的削弱作用与保温作用。',
+  },
+  {
+    id: 'currents', status: 'soon', icon: '🌊',
+    volume: '选择性必修1',
+    book: '湘教版 · 选择性必修1 · 第四章 陆地水与洋流',
+    title: '洋流',
+    desc: '世界表层洋流的分布规律，以及洋流对气候、渔场和航运的影响。',
+  },
+];

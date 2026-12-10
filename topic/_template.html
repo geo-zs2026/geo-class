@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 复制本文件并改名为 你的id.html，然后把所有【……】替换成实际内容 -->
+<title>【标题】 · 地理可视化课堂</title>
+<meta name="description" content="【一句话简介】">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>">
+<link rel="stylesheet" href="../css/site.css">
+</head>
+<body data-base="../">
+<header class="nav" id="nav">
+  <a class="brand" href="../index.html"><span class="logo"></span><b>地理可视化课堂</b></a>
+  <nav>
+    <a href="#video">视频</a>
+    <a href="#points">知识要点</a>
+    <a href="#howto">使用方法</a>
+  </nav>
+  <a class="btn sm primary" href="../models/【id】/index.html">打开模型 →</a>
+</header>
+
+<section class="t-hero">
+  <div class="crumb"><a href="../index.html">首页</a> › <a href="../index.html#topics">模型</a> › 【标题】</div>
+  <h1>【标题】</h1>
+  <p>湘教版 · 【册次】 · 第【几】章「【章名】」。【这一节讲什么，两三句话】</p>
+  <div class="cta">
+    <a class="btn primary" href="../models/【id】/index.html">▶ 打开 3D 交互模型</a>
+    <a class="btn ghost" href="#video">观看演示视频</a>
+  </div>
+</section>
+
+<!-- 没有视频就删掉这一整段 section -->
+<section class="section" id="video">
+  <div class="head"><h2>演示视频</h2><p>约 【时长】 · 点击下方章节可跳转</p></div>
+  <div class="player">
+    <video controls preload="metadata" poster="../media/【id】-cover.jpg" playsinline>
+      <source src="../media/【id】.mp4" type="video/mp4">
+    </video>
+  </div>
+  <ol class="chapters">
+    <li data-t="0"><b>0:00</b>【章节说明】</li>
+    <li data-t="30"><b>0:30</b>【章节说明】</li>
+  </ol>
+</section>
+
+<section class="section" id="points">
+  <div class="head"><h2>知识要点</h2><p>【副标题】</p></div>
+  <div class="k-grid">
+    <div class="k-card" style="--c:#ffd43b"><h3>【要点一】</h3><p>【说明】</p></div>
+    <div class="k-card" style="--c:#51cf66"><h3>【要点二】</h3><p>【说明】</p></div>
+    <div class="k-card" style="--c:#74c0fc"><h3>【要点三】</h3><p>【说明】</p></div>
+  </div>
+  <!-- 需要表格可参考 sanquan.html 里的 <table class="k-table"> -->
+  <div class="mnemo" style="margin-top:20px">
+    <h3 style="margin-bottom:8px">📌 规律速记</h3>
+    <ol>
+      <li>【规律一】</li>
+      <li>【规律二】</li>
+    </ol>
+  </div>
+</section>
+
+<section class="section" id="howto">
+  <div class="head"><h2>模型使用方法</h2><p>电脑浏览器效果最佳</p></div>
+  <ol class="howto">
+    <li><b>【操作一】</b>【说明】</li>
+    <li><b>【操作二】</b>【说明】</li>
+    <li><b>【操作三】</b>【说明】</li>
+  </ol>
+  <div class="cta" style="justify-content:center;margin-top:34px">
+    <a class="btn primary" href="../models/【id】/index.html">▶ 打开 3D 交互模型</a>
+  </div>
+</section>
+
+<footer class="foot"><span id="footLine"></span></footer>
+<script src="../js/topics.js"></script>
+<script src="../js/site.js"></script>
+</body>
+</html>

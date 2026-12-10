@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地理可视化课堂 · 用 3D 动画看懂高中地理</title>
+<meta name="description" content="高中地理交互式 3D 可视化模型：三圈环流与气压带、风带等，立体平面切换、分带演示、演示视频。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<header class="nav" id="nav">
+  <a class="brand" href="index.html"><span class="logo"></span><b data-site="name">地理可视化课堂</b></a>
+  <nav>
+    <a href="#topics">模型</a>
+    <a href="#video">视频</a>
+    <a href="#features">特色</a>
+    <a href="#about">关于</a>
+  </nav>
+  <a class="btn sm primary" href="#topics">全部模型 →</a>
+</header>
+
+<section class="hero">
+  <div class="hero-text">
+    <span class="eyebrow">高中地理 · 交互式 3D 可视化</span>
+    <h1>把课本里的地理<br><em>变成看得见、摸得着</em>的模型</h1>
+    <p>一个个可以亲手操作的 3D 交互模型：拖动、旋转、分步演示，把高中地理里抽象的过程直观地展现出来。打开浏览器就能用，适合课堂讲解和自主学习。</p>
+    <div class="cta">
+      <a class="btn primary" href="#topics">浏览全部模型</a>
+      <a class="btn ghost" id="heroLatest" href="#topics">▶ 最新</a>
+    </div>
+    <ul class="stats" id="stats"></ul>
+  </div>
+  <div class="hero-globe" id="heroGlobe">
+    <div class="globe-legend">
+      <span><i style="background:#ff6b4a"></i>低气压带</span>
+      <span><i style="background:#3d8bff"></i>高气压带</span>
+      <span><i style="background:#ffd43b"></i>信风</span>
+      <span><i style="background:#51cf66"></i>西风</span>
+      <span><i style="background:#74c0fc"></i>极地东风</span>
+    </div>
+    <div class="globe-hint">拖动旋转</div>
+  </div>
+</section>
+
+<section class="section" id="topics">
+  <div class="head">
+    <h2>交互模型</h2>
+    <p>按教材册次整理，持续更新</p>
+  </div>
+  <div class="toolbar">
+    <div class="chips" id="volChips"></div>
+    <label class="search"><input id="topicSearch" type="search" placeholder="搜索模型，如：洋流、气压带"></label>
+  </div>
+  <div class="topics" id="topicGrid"></div>
+  <p class="empty hidden" id="topicEmpty">没有找到相关模型</p>
+</section>
+
+<section class="section" id="video">
+  <div class="head">
+    <h2>演示视频</h2>
+    <p id="videoSub">点章节可跳转</p>
+  </div>
+  <div class="player">
+    <video id="mainVideo" controls preload="metadata" playsinline></video>
+  </div>
+  <div class="vmeta"><h3 id="videoTitle"></h3><a class="btn sm ghost" id="videoModel" href="#">打开这个模型</a></div>
+  <ol class="chapters" id="videoChapters"></ol>
+  <div class="vlist" id="videoList"></div>
+</section>
+
+<section class="section" id="features">
+  <div class="head">
+    <h2>模型特色</h2>
+    <p>为课堂讲解和自主学习设计</p>
+  </div>
+  <div class="features">
+    <div class="feat"><i>🌐</i><h3>真正的 3D</h3><p>拖动旋转、缩放、平移，从任意角度观察地理现象。</p></div>
+    <div class="feat"><i>🎯</i><h3>单独演示</h3><p>任选一个要素单独高亮，配合讲解卡片逐个讲清楚。</p></div>
+    <div class="feat"><i>🎬</i><h3>分步动画</h3><p>把一个地理过程拆成几步，一步一步呈现，前因后果一目了然。</p></div>
+    <div class="feat"><i>📖</i><h3>紧扣教材</h3><p>内容以湘教版高中地理教材为依据，名称、结论与课本一致。</p></div>
+    <div class="feat"><i>✎</i><h3>课堂小测</h3><p>模型内置选择题和解析，讲完马上检验。</p></div>
+    <div class="feat"><i>💻</i><h3>打开即用</h3><p>不用安装，浏览器直接打开；断网也能用，适合教室投影。</p></div>
+  </div>
+</section>
+
+<section class="section about" id="about">
+  <div class="about-card">
+    <div>
+      <h2>关于</h2>
+      <p>这是一个学生自制的地理可视化项目。内容以<b>湘教版高中地理教材</b>为依据，用 3D 动画把抽象的地理过程表现出来。</p>
+      <p>如果发现内容有不准确的地方，欢迎指正。</p>
+      <p class="muted" id="authorLine"></p>
+    </div>
+    <div class="credits">
+      <h3>素材与致谢</h3>
+      <ul>
+        <li>three.js（MIT 协议）· 3D 渲染</li>
+        <li>Natural Earth · 陆地轮廓数据（公有领域）</li>
+        <li>GuEarth（Apache-2.0）· 气压带/风带数据模型参考</li>
+        <li>背景音乐为原创合成</li>
+      </ul>
+      <p class="muted">模型中气压带的位置与季节移动幅度为示意。</p>
+    </div>
+  </div>
+</section>
+
+<footer class="foot"><span id="footLine"></span></footer>
+
+<script src="models/sanquan/lib/three.min.js"></script>
+<script src="models/sanquan/js/land.js"></script>
+<script src="js/topics.js"></script>
+<script src="js/site.js"></script>
+<script src="js/hero.js"></script>
+</body>
+</html>
