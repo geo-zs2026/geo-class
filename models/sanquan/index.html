@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>三圈环流与气压带、风带 · 交互模型</title>
-<link rel="stylesheet" href="css/style.css?v=22">
+<link rel="stylesheet" href="css/style.css?v=24">
 </head>
 <body>
 <header class="topbar">
@@ -77,8 +77,9 @@
       <h2>操作提示</h2>
       <ul>
         <li>拖动旋转地球，滚轮缩放，右键平移</li>
+        <li>拖动左右两侧面板的边缘可调整宽度，点边缘的箭头可收起/展开</li>
         <li>直接点击地球上的色带、箭头或环流也可选中</li>
-        <li>快捷键：<kbd>空格</kbd> 立体/平面切换，<kbd>Esc</kbd> 显示全部，<kbd>←</kbd><kbd>→</kbd> 形成过程翻页</li>
+        <li>快捷键：<kbd>空格</kbd> 立体/平面切换，<kbd>Esc</kbd> 显示全部，<kbd>←</kbd><kbd>→</kbd> 形成过程翻页，<kbd>[</kbd><kbd>]</kbd> 收起/展开两侧面板</li>
       </ul>
     </section>
   </aside>
@@ -126,6 +127,8 @@
   </div>
 
   <aside class="panel right" id="infoPanel"></aside>
+  <div class="gutter l" data-side="l" title="拖动调整左侧面板宽度 · 双击恢复默认"><button class="knob" title="收起/展开左侧面板">‹</button><span class="wtip"></span></div>
+  <div class="gutter r" data-side="r" title="拖动调整右侧面板宽度 · 双击恢复默认"><button class="knob" title="收起/展开右侧面板">›</button><span class="wtip"></span></div>
 </main>
 
 <div class="modal hidden" id="quiz">
@@ -143,7 +146,7 @@
 <script src="lib/three.min.js"></script>
 <script src="lib/OrbitControls.js"></script>
 <script src="js/land.js"></script>
-<script src="js/data.js?v=22"></script>
-<script src="js/app.js?v=22"></script>
+<script src="js/data.js?v=23"></script>
+<script src="js/app.js?v=24"></script>
 </body>
 </html>

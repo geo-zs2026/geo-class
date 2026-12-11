@@ -1127,7 +1127,8 @@
     const end = () => { drag = null; box.classList.remove('dragging'); };
     head.addEventListener('pointerup', end); head.addEventListener('pointercancel', end);
     head.addEventListener('dblclick', e => { if (e.target.closest('button')) return; box.style.left = box.style.top = box.style.transform = ''; applySize(1, null); });
-    window.addEventListener('resize', () => { if (box.style.transform === 'none') place(box.offsetLeft, box.offsetTop); });
+    // 窗口或两侧面板宽度变化时，讲解框保持在舞台内
+    new ResizeObserver(() => { if (box.style.transform === 'none') place(box.offsetLeft, box.offsetTop); }).observe(document.getElementById('stage'));
     // 放大/缩小：用鼠标拖四个角等比缩放（字号随之变化），拖左右边只改宽度；Ctrl+滚轮也可缩放；记住上次大小
     const BASE_W = 720;
     let sz = clamp(+(localStorage.getItem('stepZoom') || 1), 0.6, 2.2);
@@ -1214,6 +1215,68 @@
     else if (e.key === 'ArrowRight' && S.step >= 0) { e.preventDefault(); $('#stepNext').click(); }
     else if (e.key === 'ArrowLeft' && S.step >= 0) { e.preventDefault(); $('#stepPrev').click(); }
   });
+
+  // ------------------------------------------------------------------ 两侧面板：拖动调宽 / 收起展开
+  (() => {
+    const layout = document.querySelector('.layout');
+    const KEY = 'panelW';
+    const MIN = 190, SNAP = 110, STAGE_MIN = 420;
+    let st = {};
+    try { st = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { st = {}; }
+    const defW = (side) => parseFloat(getComputedStyle(layout).getPropertyValue(side === 'l' ? '--lw' : '--rw')) || (side === 'l' ? 268 : 330);
+    const curW = (side) => (side === 'l' ? $('#leftPanel') : $('#infoPanel')).getBoundingClientRect().width;
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+    function apply() {
+      for (const side of ['l', 'r']) {
+        const v = side === 'l' ? '--lw' : '--rw';
+        if (st[side]) layout.style.setProperty(v, st[side] + 'px'); else layout.style.removeProperty(v);
+        layout.classList.toggle(side + 'c', !!st[side + 'c']);
+        const k = layout.querySelector('.gutter.' + side + ' .knob');
+        const closed = !!st[side + 'c'];
+        k.textContent = side === 'l' ? (closed ? '›' : '‹') : (closed ? '‹' : '›');
+      }
+    }
+    function maxW(side) {   // 保证中间舞台至少 STAGE_MIN 宽
+      const other = side === 'l' ? (st.rc ? 0 : curW('r')) : (st.lc ? 0 : curW('l'));
+      return Math.max(MIN, Math.min(640, layout.clientWidth - other - STAGE_MIN));
+    }
+    function toggle(side) { st[side + 'c'] = !st[side + 'c']; save(); apply(); }
+    layout.querySelectorAll('.gutter').forEach((g) => {
+      const side = g.dataset.side, tip = g.querySelector('.wtip');
+      g.querySelector('.knob').addEventListener('click', (e) => { e.stopPropagation(); if (!g.moved) toggle(side); });
+      g.querySelector('.knob').addEventListener('pointerdown', (e) => e.stopPropagation());
+      g.addEventListener('dblclick', (e) => { if (e.target.closest('.knob')) return; delete st[side]; delete st[side + 'c']; save(); apply(); });
+      g.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault(); g.setPointerCapture(e.pointerId);
+        const r = layout.getBoundingClientRect();
+        g.classList.add('drag'); document.body.classList.add('colresize'); g.moved = false;
+        const move = (ev) => {
+          let w = side === 'l' ? ev.clientX - r.left : r.right - ev.clientX;
+          g.moved = true;
+          if (w < SNAP) { st[side + 'c'] = true; tip.textContent = '松开收起'; }
+          else { st[side + 'c'] = false; w = Math.round(Math.min(maxW(side), Math.max(MIN, w))); st[side] = w; tip.textContent = w + ' px'; }
+          apply();
+        };
+        const up = () => {
+          g.classList.remove('drag'); document.body.classList.remove('colresize');
+          g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
+          save(); setTimeout(() => { g.moved = false; }, 0);
+        };
+        g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+      });
+    });
+    // 快捷键 [ ] 收起/展开左右面板
+    window.addEventListener('keydown', (e) => {
+      if (e.target.closest && e.target.closest('input,textarea')) return;
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.key === '[' || e.code === 'BracketLeft') toggle('l'); else if (e.key === ']' || e.code === 'BracketRight') toggle('r');
+    });
+    // 窗口变小时，保存的宽度可能挤压舞台：自动收窄
+    window.addEventListener('resize', () => { for (const s2 of ['l', 'r']) if (st[s2] && st[s2] > maxW(s2)) { st[s2] = maxW(s2); apply(); } });
+    apply();
+    window.__panels = { st, apply, toggle, defW };
+  })();
 
   // ------------------------------------------------------------------ 尺寸
   let lastSize = [0, 0];
