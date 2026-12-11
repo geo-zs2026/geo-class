@@ -123,32 +123,32 @@
     {
       title: '① 假设：地表均匀、地球不自转',
       text: '赤道受热多，空气上升；极地受热少，空气下沉。高空气流由赤道流向极地，近地面气流由极地流回赤道 —— 每个半球形成一个闭合的<b>单圈环流</b>（热力环流）。',
-      state: { cells: 'single', winds: false, pressure: false, deflect: false }
+      state: { cells: 'single', winds: false, pressure: false, deflect: false, rotate: false }
     },
     {
       title: '② 考虑地球自转：地转偏向力',
-      text: '赤道上空流向极地的气流受<b>地转偏向力</b>影响（<b>北半球向右、南半球向左</b>），逐渐偏转，约在 <b>30°</b> 附近上空偏转成与纬线平行的<b>西风</b>，后续气流不能继续前进而堆积下沉。',
-      state: { cells: 'single-fade', winds: false, pressure: false, deflect: true }
+      text: '地球<b>自西向东</b>自转（画面中地球开始转动），使水平运动的气流受到<b>地转偏向力</b>（<b>北半球向右、南半球向左</b>）。赤道上空流向极地的气流逐渐偏转，约在 <b>30°</b> 附近上空偏转成与纬线平行的<b>西风</b>，后续气流不能继续前进而堆积下沉。',
+      state: { cells: 'single-fade', winds: false, pressure: false, deflect: true, rotate: true }
     },
     {
       title: '③ 低纬环流形成',
       text: '30° 附近上空气流堆积下沉，使近地面气压升高，形成<b>副热带高气压带</b>（动力原因）；赤道近地面形成<b>赤道低气压带</b>（热力原因）。近地面气流一部分流回赤道，构成<b>低纬环流</b>。',
-      state: { cells: ['low'], winds: false, pressure: ['eq', 'sth'], deflect: false }
+      state: { cells: ['low'], winds: false, pressure: ['eq', 'sth'], deflect: false, rotate: true }
     },
     {
       title: '④ 中纬环流与高纬环流',
       text: '副热带高压带近地面另一部分气流流向高纬；极地冷却下沉形成<b>极地高气压带</b>（热力原因），气流流向低纬。两股气流在 <b>60°</b> 附近相遇，暖空气被抬升，形成<b>副极地低气压带</b>（动力原因），从而形成<b>中纬环流</b>与<b>高纬环流</b>。',
-      state: { cells: ['low', 'mid', 'high'], winds: false, pressure: ['eq', 'sth', 'spl', 'ph'], deflect: false }
+      state: { cells: ['low', 'mid', 'high'], winds: false, pressure: ['eq', 'sth', 'spl', 'ph'], deflect: false, rotate: true }
     },
     {
       title: '⑤ 七个气压带、六个风带',
       text: '三圈环流使全球近地面形成<b>七个气压带</b>（每个半球四个，赤道低压带南北共有）和<b>六个风带</b>：信风带、西风带、极地东风带（南北半球各一）。高压带与低压带相间分布，风由高压带吹向低压带。',
-      state: { cells: ['low', 'mid', 'high'], winds: true, pressure: ['eq', 'sth', 'spl', 'ph'], deflect: false }
+      state: { cells: ['low', 'mid', 'high'], winds: true, pressure: ['eq', 'sth', 'spl', 'ph'], deflect: false, rotate: true }
     },
     {
       title: '⑥ 季节移动',
       text: '气压带和风带随<b>太阳直射点</b>的季节移动而移动：就北半球而言，<b>夏季北移，冬季南移</b>。拖动或播放下方“月份”观察，并留意示意地点受哪个气压带或风带控制。',
-      state: { cells: ['low', 'mid', 'high'], winds: true, pressure: ['eq', 'sth', 'spl', 'ph'], deflect: false, season: true }
+      state: { cells: ['low', 'mid', 'high'], winds: true, pressure: ['eq', 'sth', 'spl', 'ph'], deflect: false, season: true, rotate: true }
     }
   ];
 

@@ -631,6 +631,8 @@
   }
   function updateTracksGeo() { /* 轨迹每帧按当前形变计算 */ }
   function stepTracks(dt) {
+    // 地球自转时轨迹随地面转走：每演示完一轮，回到正面重新开始
+    if (tracks.list.length && S.layers.rotate && S.e < 0.01 && tracks.t >= 1.4) buildTracks(tracks.mode, tracks.arg);
     trackCloud.begin();
     if (tracks.list.length) {
       tracks.t += dt * 0.3 * S.speed;
@@ -752,6 +754,7 @@
     const c = focusedCell(); if (!c || !c.leaderPos) return new THREE.Vector3(0, 0, 0);
     return cellWorld(1, c.leaderPos[0], c.leaderPos[1] + 0.05);
   }, () => !!focusedCell(), 'b');
+  addLabel('note rotnote', '⟳ 地球自西向东自转 →', () => earthWorld(frontLon() - 8, -66, 0.06), () => S.step === 1 && S.layers.rotate && S.e < 0.5, 'c');
   const noteLabel = addLabel('note', '', () => S.noteFn ? S.noteFn() : new THREE.Vector3(), () => !!S.noteText, 'c');
   function focusedCell() {
     if (!S.focus || S.focus.kind !== 'cell') return null;
@@ -1006,7 +1009,10 @@
     v.winds = !!st.winds;
     S.view = v;
     S.focus = null; clearTracks(); syncFocusButtons();
-    S.layers.cells = true; S.layers.pressure = true; syncToggles();
+    S.layers.cells = true; S.layers.pressure = true;
+    if (S.rotUser === undefined) S.rotUser = S.layers.rotate;   // 记住进入讲解前的自转设置
+    S.layers.rotate = !!st.rotate;
+    syncToggles();
     if (st.deflect) {
       buildTracks('aloft');
       S.noteText = '高空：赤道 → 极地的气流受地转偏向力偏转，约 30° 处变成西风';
@@ -1026,6 +1032,7 @@
   function closeSteps(keepFocus) {
     $('#stepper').classList.add('hidden'); S.step = -1; S.view = FULL_VIEW(); S.noteText = ''; S.noteFn = null;
     if (tracks.mode === 'aloft') clearTracks();
+    if (S.rotUser !== undefined) { S.layers.rotate = S.rotUser; S.rotUser = undefined; syncToggles(); }
     if (S.seasonPlaying) toggleSeasonPlay();
     setSeason(false);
     if (!keepFocus) renderInfo();
