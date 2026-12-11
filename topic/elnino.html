@@ -12,6 +12,7 @@
 <header class="nav" id="nav">
   <a class="brand" href="../index.html"><span class="logo"></span><b>地理可视化课堂</b></a>
   <nav>
+    <a href="#video">视频</a>
     <a href="#compare">三种状态</a>
     <a href="#process">形成过程</a>
     <a href="#impact">影响</a>
@@ -27,12 +28,26 @@
   <p>湘教版 · 选择性必修1 · 第四章「陆地水与洋流」· 海—气相互作用。赤道太平洋的信风、海温、洋流和大气环流相互牵动：信风减弱，东太平洋海温异常升高，就是厄尔尼诺；反过来信风增强、东太平洋异常变冷，就是拉尼娜。</p>
   <div class="cta">
     <a class="btn primary" href="../models/elnino/index.html">▶ 打开 3D 交互模型</a>
-    <a class="btn ghost" href="#compare">先看知识速览</a>
+    <a class="btn ghost" href="#video">观看演示视频</a>
   </div>
 </section>
 
-<section class="section">
-  <div class="player"><a href="../models/elnino/index.html"><img src="../media/elnino-cover.jpg" alt="厄尔尼诺交互模型截图：赤道太平洋三维剖面" style="display:block;width:100%;border-radius:inherit"></a></div>
+<section class="section" id="video">
+  <div class="head"><h2>演示视频</h2><p>约 1 分钟 · 点击下方章节可跳转</p></div>
+  <div class="player">
+    <video controls preload="metadata" poster="../media/elnino-cover.jpg" playsinline>
+      <source src="../media/elnino.mp4" type="video/mp4">
+      你的浏览器不支持视频播放。
+    </video>
+  </div>
+  <ol class="chapters">
+    <li data-t="10"><b>0:10</b>模型亮相</li>
+    <li data-t="19"><b>0:19</b>滑块 · 正常→厄尔尼诺</li>
+    <li data-t="29"><b>0:29</b>等温线与海温距平</li>
+    <li data-t="36"><b>0:36</b>拉尼娜 · 温跃层与鱼群</li>
+    <li data-t="44"><b>0:44</b>形成过程 · 分步动画</li>
+    <li data-t="50"><b>0:50</b>全球影响</li>
+  </ol>
 </section>
 
 <section class="section" id="compare">
@@ -104,7 +119,7 @@
 </section>
 
 <footer class="foot"><span id="footLine"></span></footer>
-<script src="../js/topics.js?v=2"></script>
+<script src="../js/topics.js?v=3"></script>
 <script src="../js/site.js"></script>
 </body>
 </html>
