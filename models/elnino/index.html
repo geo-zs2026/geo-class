@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>厄尔尼诺与拉尼娜 · 交互模型</title>
+<link rel="stylesheet" href="css/style.css?v=5">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo wave"><span></span></div>
+    <div>
+      <h1>厄尔尼诺与拉尼娜</h1>
+      <p>湘教版 · 选择性必修1 · 第四章 陆地水与洋流（海—气相互作用）</p>
+    </div>
+  </div>
+  <div class="viewswitch">
+    <div class="seg" id="segView">
+      <button data-v="block" class="on">🌊 太平洋剖面</button>
+      <button data-v="globe">🌐 全球影响</button>
+    </div>
+  </div>
+  <div class="actions">
+    <button id="btnHome" title="返回地理可视化课堂" onclick="location.href='../../topic/elnino.html'">← 返回</button>
+    <button id="btnLeft" class="narrow">☰ 演示</button>
+    <button id="btnRight" class="narrow">ⓘ 讲解</button>
+    <button id="btnSteps" class="primary">▶ 形成过程</button>
+    <a class="btnlink" id="btnLive" href="https://earth.nullschool.net/#current/ocean/surface/currents/overlay=sea_surface_temp_anomaly/orthographic=-150,0,500" target="_blank" rel="noopener" title="数据来自 earth.nullschool.net（实时观测）：黄红色表示比常年偏暖，蓝色表示偏冷；国内访问可能较慢">🌐 查看实时海温</a>
+    <button id="btnQuiz">✎ 课堂小测</button>
+    <button id="btnReset">⟲ 重置</button>
+    <button id="btnFull">⛶ 全屏</button>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="panel left" id="leftPanel">
+    <section>
+      <h2>单独演示 <small>点选任一项</small></h2>
+      <div class="btns" id="listFocus"></div>
+      <button class="ghost wide" id="btnClearFocus">✕ 取消单独演示（显示全部）</button>
+    </section>
+    <section>
+      <h2>海温显示</h2>
+      <div class="seg small" id="segSst">
+        <button data-m="abs" class="on">实际海温</button><button data-m="anom">海温距平</button>
+      </div>
+    </section>
+    <section>
+      <h2>图层</h2>
+      <div class="toggles" id="toggles">
+        <label><input type="checkbox" data-l="trade" checked><span>信风（风向箭头）</span></label>
+        <label><input type="checkbox" data-l="current" checked><span>表层洋流（粒子）</span></label>
+        <label><input type="checkbox" data-l="thermo" checked><span>温跃层</span></label>
+        <label><input type="checkbox" data-l="upwell" checked><span>上升流（冷水上涌）</span></label>
+        <label><input type="checkbox" data-l="walker" checked><span>沃克环流</span></label>
+        <label><input type="checkbox" data-l="weather" checked><span>云雨天气</span></label>
+        <label><input type="checkbox" data-l="fish" checked><span>秘鲁渔场</span></label>
+        <label><input type="checkbox" data-l="so"><span>南方涛动（气压）</span></label>
+        <label><input type="checkbox" data-l="labels" checked><span>文字标注</span></label>
+      </div>
+      <div class="speed">
+        <span>动画速度</span><input type="range" id="speed" min="0" max="2.5" step="0.05" value="1"><b id="speedVal">1.0×</b>
+      </div>
+    </section>
+    <section class="tips">
+      <h2>操作提示</h2>
+      <ul>
+        <li>拖动旋转视角，滚轮缩放，右键平移</li>
+        <li>拖动底部滑块，可以在拉尼娜—正常—厄尔尼诺之间连续变化</li>
+        <li>拖动左右两侧面板的边缘可调整宽度，点边缘的箭头可收起/展开</li>
+        <li>快捷键：<kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 拉尼娜/正常/厄尔尼诺，<kbd>空格</kbd> 切换视图，<kbd>Esc</kbd> 显示全部，<kbd>←</kbd><kbd>→</kbd> 形成过程翻页，<kbd>[</kbd><kbd>]</kbd> 收起/展开两侧面板</li>
+      </ul>
+    </section>
+  </aside>
+
+  <div class="stage" id="stage">
+    <canvas id="scene"></canvas>
+    <div id="labels"></div>
+
+    <div class="legend sstlegend" id="legend">
+      <div class="lgt" id="lgTitle">海表温度 (℃)</div>
+      <div class="cbar" id="cbar"></div>
+      <div class="cticks" id="cticks"></div>
+      <div class="lgsym" id="lgSym">
+        <span><i class="ln" style="background:#ffd43b"></i>信风</span>
+        <span><i class="ln" style="background:#ff7b54"></i>西风异常</span>
+        <span><i class="dt" style="background:#bfefff"></i>洋流</span>
+        <span><i class="dt" style="background:#5fe0ff"></i>上升流</span>
+        <span><i class="ln dash"></i>温跃层</span>
+      </div>
+    </div>
+
+    <div class="statebar" id="statebar">
+      <div class="seg" id="segState">
+        <button data-s="-1">拉尼娜</button><button data-s="0" class="on">正常年份</button><button data-s="1">厄尔尼诺</button>
+      </div>
+      <button id="cyclePlay" class="icon" title="自动循环演示：正常 → 厄尔尼诺 → 正常 → 拉尼娜">▶</button>
+      <div class="sl">
+        <input type="range" id="stateSlider" min="-1" max="1" step="0.001" value="0">
+        <div class="sticks"><span>拉尼娜</span><span>正常</span><span>厄尔尼诺</span></div>
+      </div>
+      <div class="readout" id="stateReadout"></div>
+    </div>
+
+    <div class="stepper hidden" id="stepper">
+      <i class="rz nw" data-rz="nw"></i><i class="rz ne" data-rz="ne"></i><i class="rz sw" data-rz="sw"></i><i class="rz se" data-rz="se"></i><i class="rz w" data-rz="w"></i><i class="rz e" data-rz="e"></i>
+      <div class="stephead">
+        <span class="badge">形成过程</span>
+        <h3 id="stepTitle"></h3>
+        <span class="grip" title="按住标题栏可移动；拖动四个角可放大缩小；双击标题栏复位">⠿ 拖动 · 拉角缩放</span>
+        <button class="icon" id="stepFold" title="收起/展开说明">—</button>
+        <button class="icon" id="stepClose" title="退出">✕</button>
+      </div>
+      <p id="stepText"></p>
+      <div class="stepfoot">
+        <button id="stepPrev">‹ 上一步</button>
+        <div class="dots" id="stepDots"></div>
+        <button id="stepNext" class="primary">下一步 ›</button>
+      </div>
+    </div>
+  </div>
+
+  <aside class="panel right" id="infoPanel"></aside>
+  <div class="gutter l" data-side="l" title="拖动调整左侧面板宽度 · 双击恢复默认"><button class="knob" title="收起/展开左侧面板">‹</button><span class="wtip"></span></div>
+  <div class="gutter r" data-side="r" title="拖动调整右侧面板宽度 · 双击恢复默认"><button class="knob" title="收起/展开右侧面板">›</button><span class="wtip"></span></div>
+</main>
+
+<div class="modal hidden" id="quiz">
+  <div class="card">
+    <div class="quizhead"><h3>课堂小测</h3><span id="quizProg"></span><button class="icon close" id="quizClose">✕</button></div>
+    <p class="q" id="quizQ"></p>
+    <div class="opts" id="quizOpts"></div>
+    <div class="exp" id="quizExp"></div>
+    <div class="quizfoot"><span id="quizScore"></span><button class="primary" id="quizNext">下一题 ›</button></div>
+  </div>
+</div>
+
+<footer class="credit">海温、温跃层、环流强度均为示意 · 2026 年实况数据来源：NOAA CPC、澳大利亚气象局、中国气象局 · 地形：Natural Earth 海岸线（公有领域）+ 程序生成高程（示意） · 实时海温链接 earth.nullschool.net（cambecc/earth） · three.js（MIT）</footer>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="js/land.js"></script>
+<script src="js/data.js?v=3"></script>
+<script src="js/app.js?v=8"></script>
+</body>
+</html>

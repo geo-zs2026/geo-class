@@ -40,6 +40,17 @@ window.TOPICS = [
     },
   },
   {
+    id: 'elnino', status: 'ready',
+    volume: '选择性必修1',
+    book: '湘教版 · 选择性必修1 · 第四章 陆地水与洋流（海—气相互作用）',
+    title: '厄尔尼诺与拉尼娜',
+    desc: '赤道太平洋三维剖面：信风、暖池、温跃层、秘鲁上升流与沃克环流随状态连续变化；全球影响地球，并附 2026 年超强厄尔尼诺实况。',
+    tags: ['3D 交互', '真实海岸线地形', '全球影响', '课堂小测'],
+    cover: 'media/elnino-cover.jpg',
+    model: 'models/elnino/index.html',
+    page: 'topic/elnino.html',
+  },
+  {
     id: 'earth-motion', status: 'soon', icon: '🌏',
     volume: '选择性必修1',
     book: '湘教版 · 选择性必修1 · 第一章 地球的运动',
