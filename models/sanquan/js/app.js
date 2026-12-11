@@ -754,7 +754,6 @@
     const c = focusedCell(); if (!c || !c.leaderPos) return new THREE.Vector3(0, 0, 0);
     return cellWorld(1, c.leaderPos[0], c.leaderPos[1] + 0.05);
   }, () => !!focusedCell(), 'b');
-  addLabel('note rotnote', '⟳ 地球自西向东自转 →', () => earthWorld(frontLon() - 8, -66, 0.06), () => S.step === 1 && S.layers.rotate && S.e < 0.5, 'c');
   const noteLabel = addLabel('note', '', () => S.noteFn ? S.noteFn() : new THREE.Vector3(), () => !!S.noteText, 'c');
   function focusedCell() {
     if (!S.focus || S.focus.kind !== 'cell') return null;
