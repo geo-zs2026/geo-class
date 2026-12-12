@@ -22,7 +22,7 @@
     morph: 0, morphTarget: 0, e: 0, k: 1, morphDragging: false,
     rot: 0, rotDisp: 0,
     month: 4, seasonOn: false, delta: 0, seasonPlaying: false,
-    hemi: 'G', focus: null, focusTime: 0, speed: 1, time: 0,
+    hemi: 'G', focus: null, focusTime: 0, speed: 1, paused: false, time: 0,
     layers: { pressure: true, winds: true, arrows: true, cells: true, labels: true, grid: true, tropics: false, rotate: false, weather: true },
     view: null, step: -1, camAz: 0, silZ: 0.2, silR: 0.98,
     geoKey: ''
@@ -33,7 +33,11 @@
   // ------------------------------------------------------------------ 渲染器
   const stage = $('#stage');
   const canvas = $('#scene');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  // 部分旧电脑关闭了硬件加速。无法创建绘图上下文时，由课堂工具显示离线视频。
+  const attrs = { antialias: true, alpha: true };
+  const context = canvas.getContext('webgl2', attrs) || canvas.getContext('webgl', attrs);
+  if (!context) return;
+  const renderer = new THREE.WebGLRenderer({ canvas, context, ...attrs });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(36, 1, 0.01, 200);
@@ -232,7 +236,8 @@
       const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 1;
       earthGroup.add(mesh);
       // 边线
-      const eg = new THREE.BufferGeometry(), ep = new Float32Array((NL + 1) * 2 * 3);
+      // 两条边线各有 NL 个独立线段，每段需要两个三维顶点。
+      const eg = new THREE.BufferGeometry(), ep = new Float32Array(2 * NL * 2 * 3);
       eg.setAttribute('position', new THREE.BufferAttribute(ep, 3));
       const emat = new THREE.LineBasicMaterial({ color: p.color, transparent: true, opacity: 0.9, depthWrite: false });
       const edge = new THREE.LineSegments(eg, emat); edge.frustumCulled = false; edge.renderOrder = 2; earthGroup.add(edge);
@@ -245,7 +250,7 @@
           geo.attributes.position.needsUpdate = true; geo.computeBoundingSphere();
           let q = 0;
           for (const lat of [lo, hi]) {
-            if (Math.abs(lat) >= 89.9) { for (let i = 0; i < NL; i++) { ep.fill(0, q, q + 6); q += 6; } continue; }
+            if (Math.abs(lat) >= 89.9) continue;
             for (let i = 0; i < NL; i++) { surf(-180 + 360 * i / NL, lat, 0.0045, ep, q); surf(-180 + 360 * (i + 1) / NL, lat, 0.0045, ep, q + 3); q += 6; }
           }
           eg.setDrawRange(0, q / 3); eg.attributes.position.needsUpdate = true;
@@ -403,6 +408,8 @@
         for (let m = 0; m < M * 3; m++) fp[m] = P[m];
         fp[M * 3] = cx / M; fp[M * 3 + 1] = cy / M; fp[M * 3 + 2] = cz / M;
         fg.attributes.position.needsUpdate = true;
+        // 剖面随球面展开而平移，射线拾取也要使用新的包围球。
+        fg.computeBoundingSphere();
         const w = lerp(0.011, 0.028, S.e) * (def.id === 'single' ? 1.3 : 1);
         for (let m = 0; m <= M; m++) {
           const a = (m % M) * 3, pr = ((m - 1 + M) % M) * 3, nx = ((m + 1) % M) * 3;
@@ -453,7 +460,9 @@
         }
       }
       if (foc) { // 领头粒子
-        const s = (S.focusTime * 0.085) % 1, sp = sampleLoop(c.loop, s); prof(1, sp[0], sp[1], _t, 0);
+        // 与讲解的第一步同步。低纬从上升支开始，中、高纬从下沉支开始。
+        const start = c.loop.cs[c.id === 'low' ? 0 : 2];
+        const s = (start + S.focusTime * 0.085 + 1e-6) % 1, sp = sampleLoop(c.loop, s); prof(1, sp[0], sp[1], _t, 0);
         cellCloud.push(_t[0], _t[1], _t[2], 1, 1, 1, 1, 13 * (1 + S.e * 0.4));
         cellCloud.push(_t[0], _t[1], _t[2], c.col[0], c.col[1], c.col[2], 0.6, 24 * (1 + S.e * 0.4));
         c.leaderBranch = branchOf(c.loop, s); c.leaderPos = sp;
@@ -581,15 +590,15 @@
   }
 
   // ------------------------------------------------------------------ 偏转轨迹（地转偏向力）
-  const tracks = { list: [], t: 0, mode: null, group: new THREE.Group() };
-  earthGroup.add(tracks.group);
+  const tracks = { list: [], t: 0 };
   function clearTracks() { tracks.list = []; tracks.mode = null; }
   function integrate(lon0, lat0, h, vSign, eSign, maxDeg, totalLat, rampEnd) {
     const n = 140, pts = [];
     const th = (i) => maxDeg * D2R * smooth(0, rampEnd, i / n);
     let sum = 0; for (let i = 0; i < n; i++) sum += Math.cos(th(i));
     const ds = totalLat / sum; let lon = lon0, lat = lat0; pts.push([lon, lat, h]);
-    for (let i = 0; i < n; i++) { const a = th(i); lat += vSign * Math.cos(a) * ds; lon += eSign * Math.sin(a) * ds / Math.max(Math.cos(lat * D2R), 0.2); pts.push([lon, lat, h]); }
+    // 先记录局部东西、南北位移，渲染时再按当月纬度和地图展开程度换算经差。
+    for (let i = 0; i < n; i++) { const a = th(i); lat += vSign * Math.cos(a) * ds; lon += eSign * Math.sin(a) * ds; pts.push([lon, lat, h]); }
     return pts;
   }
   function addTrack(pts, ghost, color) {
@@ -598,17 +607,16 @@
       for (let i = 0; i <= n; i++) q.push([lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n), lerp(a[2], b[2], i / n)]);
       pts = q;
     }
-    tracks.list.push({ pts, ghost, col: hexRGB(color || '#ffffff') });
+    tracks.list.push({ path: pts, pts: pts.map(p => p.slice()), ghost, col: hexRGB(color || '#ffffff') });
   }
   function frontLon() { return (S.camAz - S.rotDisp) / D2R; }
   function buildTracks(mode, arg) {
-    clearTracks(); tracks.mode = mode; tracks.t = 0; tracks.arg = arg;
-    const fl = frontLon();
+    clearTracks(); tracks.mode = mode; tracks.t = 0;
     if (mode === 'aloft') {
       HEMIS.forEach(H => {
         const s = H === 'N' ? 1 : -1;
-        [-40, -14, 12, 38].forEach(off => {
-          const lon = fl + off - 20, lat0 = s * 3 + S.delta;
+        [-50, -15, 20].forEach(lon => {
+          const lat0 = s * 3;
           addTrack([[lon, lat0, 0.16], [lon, s * 62, 0.16]], true);
           addTrack(integrate(lon, lat0, 0.16, s, 1, 90, 27, 1.0), false, '#ff9ecb');
         });
@@ -619,9 +627,9 @@
       hs.forEach(H => {
         const [lo, hi] = windRange(w.id, H), fromC = pCenter(w.from, H), toC = pCenter(w.to, H);
         const vS = Math.sign(toC - fromC), eS = Math.sign(w.dir[H][0]);
-        const start = vS > 0 ? lo + 0.5 : hi - 0.5, total = (hi - lo) - 1.5;
-        [-50, -25, 0, 25].forEach(off => {
-          const lon = fl + off - (eS > 0 ? 18 : -6);
+        const start = (vS > 0 ? lo + 0.5 : hi - 0.5) - S.delta, total = (hi - lo) - 1.5;
+        [-31, 4, 39].forEach(off => {
+          const lon = off - eS * 12;
           addTrack([[lon, start, 0.014], [lon, start + vS * total, 0.014]], true);
           addTrack(integrate(lon, start, 0.014, vS, eS, 45, total, 0.5), false, w.color);
         });
@@ -629,25 +637,42 @@
     }
     updateTracksGeo();
   }
-  function updateTracksGeo() { /* 轨迹每帧按当前形变计算 */ }
+  function updateTracksGeo() {
+    // 轨迹以年平均风带为基准，月份变化不打断领头粒子的进度。
+    for (const tr of tracks.list) {
+      let lon = tr.path[0][0];
+      for (let i = 0; i < tr.path.length; i++) {
+        const lat = tr.path[i][1] + S.delta;
+        if (i) lon += (tr.path[i][0] - tr.path[i - 1][0]) / lerp(Math.max(Math.cos(lat * D2R), 0.2), 1, S.e);
+        tr.pts[i][0] = lon; tr.pts[i][1] = lat;
+      }
+    }
+  }
   function stepTracks(dt) {
-    // 地球自转时轨迹随地面转走：每演示完一轮，回到正面重新开始
-    if (tracks.list.length && S.layers.rotate && S.e < 0.01 && tracks.t >= 1.4) buildTracks(tracks.mode, tracks.arg);
     trackCloud.begin();
     if (tracks.list.length) {
-      tracks.t += dt * 0.3 * S.speed;
+      // 偏转示意始终位于观测者正面，与地表随自转经过的风带粒子区分。
+      const lon0 = frontLon();
+      tracks.t += dt * 0.3;
       const cyc = tracks.t % 1.4, prog = Math.min(1, cyc);
       for (const tr of tracks.list) {
         const n = tr.pts.length;
         if (tr.ghost) {
-          for (let i = 0; i < n; i += 2) { const q = tr.pts[i]; surf(q[0], q[1], q[2], _t, 0); trackCloud.push(_t[0], _t[1], _t[2], 0.9, 0.9, 0.95, 0.55, 3.2); }
+          for (let i = 0; i < n; i++) {
+            if (i % 6 >= 3) continue;
+            const q = tr.pts[i]; surf(lon0 + q[0], q[1], q[2], _t, 0);
+            trackCloud.push(_t[0], _t[1], _t[2], 0.9, 0.9, 0.95, 0.65, 2.8);
+          }
           continue;
         }
         const k = Math.max(1, Math.floor(prog * (n - 1)));
-        for (let i = 0; i <= k; i += 2) { const q = tr.pts[i]; surf(q[0], q[1], q[2] + 0.002, _t, 0); trackCloud.push(_t[0], _t[1], _t[2], tr.col[0], tr.col[1], tr.col[2], 0.95, 5); }
-        const q = tr.pts[k]; surf(q[0], q[1], q[2] + 0.004, _t, 0);
-        trackCloud.push(_t[0], _t[1], _t[2], 1, 1, 1, 1, 12);
-        trackCloud.push(_t[0], _t[1], _t[2], tr.col[0], tr.col[1], tr.col[2], 0.7, 22);
+        for (let i = 0; i < n; i += 2) {
+          const q = tr.pts[i]; surf(lon0 + q[0], q[1], q[2] + 0.002, _t, 0);
+          trackCloud.push(_t[0], _t[1], _t[2], tr.col[0], tr.col[1], tr.col[2], i <= k ? 0.95 : 0.17, 4.5);
+        }
+        const q = tr.pts[k]; surf(lon0 + q[0], q[1], q[2] + 0.004, _t, 0);
+        trackCloud.push(_t[0], _t[1], _t[2], 1, 1, 1, 1, 9);
+        trackCloud.push(_t[0], _t[1], _t[2], tr.col[0], tr.col[1], tr.col[2], 0.7, 15);
       }
     }
     trackCloud.end();
@@ -677,7 +702,7 @@
   const labels = [];
   function addLabel(cls, html, posFn, visFn, anchor) {
     const el = document.createElement('div'); el.className = 'lb hide ' + cls; el.innerHTML = html; labelsEl.appendChild(el);
-    const L = { el, posFn, visFn, anchor: anchor || 'c', html }; labels.push(L); return L;
+    const L = { el, cls, posFn, visFn, anchor: anchor || 'c', html }; labels.push(L); return L;
   }
   const tmpV = new THREE.Vector3();
   function earthWorld(lon, lat, h) { surf(lon, lat, h, _t, 0); return earthGroup.localToWorld(tmpV.set(_t[0], _t[1], _t[2])); }
@@ -700,6 +725,7 @@
         return cellWorld(-1, lat, lerp(0.07, 0.02, S.e));
       }, () => S.layers.labels && S.layers.pressure && S.view.pressureSet.has(p.id), 'r');
       L.item = { kind: 'pressure', id: p.id, hemi: H }; L.el.style.borderColor = p.color + '99';
+      L.compact = p.short;
     });
   });
   // 风带标注（正面）
@@ -707,6 +733,7 @@
     const L = addLabel('wind', w.names[H], () => { const r = windRange(w.id, H); return earthWorld(frontLon() + lerp(-30, -60, S.e), (r[0] + r[1]) / 2, 0.02); },
       () => S.layers.labels && S.view.winds && (S.layers.winds || S.layers.arrows), 'c');
     L.el.style.color = w.color; L.item = { kind: 'wind', id: w.id, hemi: H };
+    L.compact = w.id === 'trade' ? w.names[H].replace('带', '') : w.name;
     L.lonLat = () => { const r = windRange(w.id, H); return [frontLon() + lerp(-30, -60, S.e), (r[0] + r[1]) / 2]; };
   }));
   // 天气说明（地表正面，单独演示时出现）
@@ -719,12 +746,13 @@
     L.el.style.borderColor = p.color;
   }));
   // 屏幕像素 → 平面世界单位（平面模式，地图位于 z=1）
-  const pxU = (px) => px * 2 * Math.max(camera.position.z - 1, 0.1) * Math.tan(camera.fov * D2R / 2) / Math.max(stage.clientHeight, 1);
+  const pxU = (px) => px * 2 * Math.max(camera.position.z - 1, 0.1) * Math.tan(camera.fov * D2R / 2) / (Math.max(stage.clientHeight, 1) * camera.zoom);
   // 剖面：赤道上升成云致雨的四个步骤（单独演示赤道低压带或低纬环流时）
   [['① 地面受热，空气膨胀', 16], ['② 空气上升，气温降低', 6], ['③ 水汽凝结，形成积雨云', -6], ['④ 云滴增大，降下对流雨', -16]].forEach(([txt, dl], i) => {
     const L = addLabel('proc', txt, () => S.e < 0.5 ? cellWorld(1, S.delta + dl, HC + 0.12) : cellWorld(1, -90, 0).add(new THREE.Vector3(-0.15, -pxU(44 + i * 25), 0)),
       () => S.layers.labels && S.layers.weather && S.layers.cells && !!S.focus && ((S.focus.kind === 'pressure' && S.focus.id === 'eq') || (S.focus.kind === 'cell' && S.focus.id === 'low')), 'l');
     L.el.style.transitionDelay = (i * 0.25) + 's';
+    L.compact = ['① 地面受热', '② 上升冷却', '③ 凝结成云', '④ 对流雨'][i];
   });
   // 环流名称（剖面内）
   G.CELLS.forEach(c => HEMIS.forEach(H => {
@@ -743,38 +771,75 @@
   addLabel('tick', '地面', () => cellWorld(1, -90, 0).add(new THREE.Vector3(0, -0.2, 0)), () => S.layers.labels && S.layers.cells && S.e > 0.85, 'c');
   addLabel('tick', '对流层顶（示意）', () => cellWorld(1, -90, HC).add(new THREE.Vector3(0, -0.2, 0)), () => S.layers.labels && S.layers.cells && S.e > 0.85, 'c');
   // 太阳直射点
-  const sunLabel = addLabel('sun', '', () => earthWorld(frontLon() - 28, sunLine.lat, 0.02), () => S.seasonOn, 'c');
+  const sunLabel = addLabel('sun', '', () => earthWorld(frontLon() - 28, sunLine.lat, 0.02), () => S.seasonOn && S.layers.labels, 'c');
   // 地点
   const siteLabels = siteMeshes.map(s => {
-    const L = addLabel('site', '', () => earthWorld(s.st.lon, s.st.lat, 0.03), () => S.seasonOn, 'b');
+    const L = addLabel('site', '', () => earthWorld(s.st.lon, s.st.lat, 0.03), () => S.seasonOn && S.layers.labels, 'b');
+    L.el.dataset.city = s.st.id;
     L.lonLat = () => [s.st.lon, s.st.lat]; return L;
   });
   // 单独演示时的分支提示
   const branchLabel = addLabel('branch', '', () => {
     const c = focusedCell(); if (!c || !c.leaderPos) return new THREE.Vector3(0, 0, 0);
     return cellWorld(1, c.leaderPos[0], c.leaderPos[1] + 0.05);
-  }, () => !!focusedCell(), 'b');
-  const noteLabel = addLabel('note', '', () => S.noteFn ? S.noteFn() : new THREE.Vector3(), () => !!S.noteText, 'c');
+  }, () => S.layers.labels && !!focusedCell(), 'b');
+  const noteLabel = addLabel('note', '', () => S.noteFn ? S.noteFn() : new THREE.Vector3(), () => S.layers.labels && !!S.noteText, 'c');
   function focusedCell() {
     if (!S.focus || S.focus.kind !== 'cell') return null;
     return cellViews.find(c => c.def.id === S.focus.id && (S.hemi === 'G' ? c.hemi === 'N' : c.hemi === S.hemi) && c.alpha > 0.5) || null;
   }
 
+  // 先为控件、地点和选中要素留出空间。相同纬度的文字只横向让位，避免暗示纬度变化。
+  const labelObstacles = [$('#legend'), $('#seasonbar'), $('#stepper'), $('#penbar')].filter(Boolean);
+  const labelRank = { site: 10, branch: 8, note: 7, proc: 6, press: 5, wind: 4, cell: 4, sun: 3, wxl: 2, tick: 1 };
   function updateLabels() {
     const w = stage.clientWidth, h = stage.clientHeight;
+    const frame = stage.getBoundingClientRect(), occupied = [], visible = [];
+    for (const el of labelObstacles) {
+      if (el.id === 'legend' && S.step >= 0) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width && r.height) occupied.push({ x: r.left - frame.left, y: r.top - frame.top, w: r.width, h: r.height });
+    }
     for (const L of labels) {
+      L.placed = false;
       let vis = L.visFn();
       if (vis && L.item) vis = relevance(L.item) > 0.3;
-      if (!vis) { if (!L.el.classList.contains('hide')) L.el.classList.add('hide'); continue; }
-      const p = L.posFn(); if (!p) { L.el.classList.add('hide'); continue; }
-      if (L.lonLat && S.e < 0.6) { const ll = L.lonLat(); if (!facing(p, ll[0], ll[1])) { L.el.classList.add('hide'); continue; } }
+      if (!vis) continue;
+      const p = L.posFn(); if (!p) continue;
+      if (L.lonLat && S.e < 0.6 && !(L.cls === 'wind' && L.item.id === 'polar' && Math.abs(camera.position.y) < camera.position.length() * 0.21)) { const ll = L.lonLat(); if (!facing(p, ll[0], ll[1])) continue; }
       const v = p.clone().project(camera);
-      if (v.z > 1 || v.x < -1.2 || v.x > 1.2 || v.y < -1.2 || v.y > 1.2) { L.el.classList.add('hide'); continue; }
-      const x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h;
-      const tf = L.anchor === 'r' ? 'translate(-100%,-50%)' : L.anchor === 'l' ? 'translate(0,-50%)' : L.anchor === 'b' ? 'translate(-50%,-115%)' : 'translate(-50%,-50%)';
-      L.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) ${tf}`;
-      L.el.classList.remove('hide');
+      if (Math.abs(v.z) > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) continue;
+      L.x = (v.x + 1) / 2 * w; L.y = (1 - v.y) / 2 * h;
+      L.w = L.el.offsetWidth; L.h = L.el.offsetHeight;
+      L.rank = L.item && isFocus(L.item) ? 9 : labelRank[L.cls];
+      visible.push(L);
     }
+    visible.sort((a, b) => b.rank - a.rank);
+    for (const L of visible) {
+      const x = L.x - (L.anchor === 'r' ? L.w : L.anchor === 'l' ? 0 : L.w / 2);
+      const y = L.y - (L.anchor === 'b' ? L.h + 5 : L.h / 2);
+      const positions = [[x, y]];
+      // 极地投影在屏幕上压缩，沿极点方向外移少量空间，让两个半球的高压都能读到。
+      if (L.cls === 'press' && L.item.id === 'ph') {
+        const sign = L.item.hemi === 'N' ? -1 : 1;
+        for (const offset of [8, 16, 24]) positions.push([x - 14, y + sign * offset]);
+      }
+      if (L.cls === 'wind' && L.item.id === 'polar') {
+        const sign = L.item.hemi === 'N' ? -1 : 1;
+        positions.push([x + 40, y + sign*6], [x + 30, y + sign*14]);
+      }
+      if (L.anchor === 'b') positions.push([x, L.y + 5], [L.x + 8, L.y - L.h / 2], [L.x - L.w - 8, L.y - L.h / 2]);
+      else if (L.rank >= 7 || L.cls === 'wind') positions.push([L.x - L.w - 5, y], [L.x + 5, y]);
+      for (const [left, top] of positions) {
+        const a = { x: clamp(left, 4, w - L.w - 4), y: top, w: L.w, h: L.h };
+        if (a.y < 2 || a.y + a.h > h - 2 || a.w > w - 8) continue;
+        if (occupied.some(b => a.x < b.x + b.w + 4 && b.x < a.x + a.w + 4 && a.y < b.y + b.h + 2 && b.y < a.y + a.h + 2)) continue;
+        occupied.push(a);
+        L.el.style.transform = `translate(${a.x.toFixed(1)}px,${a.y.toFixed(1)}px)`;
+        L.placed = true; break;
+      }
+    }
+    for (const L of labels) L.el.classList.toggle('hide', !L.placed);
   }
 
   // ------------------------------------------------------------------ 聚焦（单独演示）
@@ -828,13 +893,14 @@
   // ------------------------------------------------------------------ 相机
   function sphereCamDist() {
     const a = stage.clientWidth / Math.max(stage.clientHeight, 1), vf = camera.fov * D2R / 2;
-    const dv = 1.42 / Math.tan(vf), dh = 2.25 / (Math.tan(vf) * a);
+    const extent = stage.clientWidth < 560 ? 1.93 : 2.25;
+    const dv = 1.42 / Math.tan(vf), dh = extent / (Math.tan(vf) * a);
     return Math.max(dv, dh) + 0.3;
   }
   function planeCam() {
     // 取景时把左侧气压带标注、右侧纬度刻度所占的像素宽度计入
     const cw = Math.max(stage.clientWidth, 300), ch = Math.max(stage.clientHeight, 200), a = cw / ch, tv = Math.tan(camera.fov * D2R / 2);
-    const L = -Math.PI - 0.1, R = PX0 + PW * 1.04, padL = 168, padR = 46, padV = 46;
+    const L = -Math.PI - 0.1, R = PX0 + PW * 1.04, padL = cw < 740 ? 82 : 168, padR = 46, padV = 46;
     const Wneed = (R - L) / Math.max(0.3, 1 - (padL + padR) / cw);
     const Hneed = Math.PI * 1.04 / Math.max(0.3, 1 - 2 * padV / ch);
     const d = Math.max(Hneed / 2 / tv, Wneed / 2 / (tv * a));
@@ -854,7 +920,8 @@
     if (S.morph < 0.01 && v === 1) sphereSaved = { pos: camera.position.clone(), tgt: controls.target.clone() };
     S.morphTarget = v;
     S.rot = ((S.rot % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
-    morphCam = { from: { pos: camera.position.clone(), tgt: controls.target.clone() }, to: v ? planeCam() : (sphereSaved || spherePose(8, 0)), m0: S.morph };
+    // 滑杆已拖到端点时没有剩余动画，此时必须立即释放鼠标和触屏控制。
+    morphCam = S.morph === v ? null : { from: { pos: camera.position.clone(), tgt: controls.target.clone() }, to: v ? planeCam() : (sphereSaved || spherePose(8, 0)), m0: S.morph };
     camTween = null;
     syncViewButtons();
   }
@@ -862,19 +929,23 @@
 
   // ------------------------------------------------------------------ 几何刷新
   function refreshGeometry(force) {
-    const key = S.k.toFixed(5) + '|' + S.delta.toFixed(3);
+    const key = S.k.toFixed(5) + '|' + S.delta.toFixed(3) + '|' + sunLine.lat.toFixed(2);
     if (!force && key === S.geoKey) return;
     S.geoKey = key;
-    updateEarth();
+    // 季节移动只影响环流、气压带、风带和直射纬线，地形和经纬网无需每帧重算。
+    if (force || S.surfaceK !== S.k) {
+      S.surfaceK = S.k;
+      updateEarth();
+      for (const l of gridLines) l.update();
+      for (const l of tropicLines) l.update();
+      updateSites();
+    }
     for (const b of bands) b.update();
     for (const a of arrowSets) a.update();
     for (const c of cellViews) c.update();
-    for (const l of gridLines) l.update();
-    for (const l of tropicLines) l.update();
     for (const l of profLines) l.update();
     sunLine.update();
     updateTracksGeo();
-    updateSites();
   }
 
   // ------------------------------------------------------------------ 季节
@@ -887,12 +958,18 @@
     sunLine.lat = decl;
     const mi = Math.floor(m) - 1;
     const sh = S.delta > 0.4 ? `北移约 ${S.delta.toFixed(1)}°` : S.delta < -0.4 ? `南移约 ${(-S.delta).toFixed(1)}°` : '接近年平均位置';
-    $('#seasonReadout').innerHTML = S.seasonOn ? `${MONTHS[mi]} · 太阳直射 ${Math.abs(decl).toFixed(1)}°${decl >= 0 ? 'N' : 'S'} · 气压带风带${sh}（示意）` : '年平均位置（勾选“季节移动”后可拖动月份）';
-    sunLabel.el.innerHTML = `☀ 太阳直射点 ${Math.abs(decl).toFixed(1)}°${decl >= 0 ? 'N' : 'S'}`;
+    const latitude = Math.abs(decl).toFixed(1) + '°' + (decl >= 0 ? 'N' : 'S');
+    const readout = S.seasonOn ? `${MONTHS[mi]} · 太阳直射 ${latitude} · 气压带风带${sh}（示意）` : '年平均位置（勾选“季节移动”后可拖动月份）';
+    if ($('#seasonReadout').textContent !== readout) $('#seasonReadout').textContent = readout;
+    const sun = S.compact ? `☀ ${latitude}` : `☀ 太阳直射纬度 ${latitude}`;
+    if (sunLabel.el.textContent !== sun) sunLabel.el.textContent = sun;
     siteLabels.forEach((L, i) => {
       const st = G.SITES[i], cb = controllingBelt(st.lat);
       const nm = cb ? (cb.kind === 'wind' ? WBY[cb.o.id].names[cb.H].replace(/（.*）/, '') : cb.o.name) : '';
-      L.el.innerHTML = `${st.name}<br><small>${st.climate}｜当前受 <b>${nm}</b> 控制</small>`;
+      const html = S.compact
+        ? `${st.name.split('（')[0]} · <small>${cb && cb.kind === 'pressure' ? cb.o.short : nm}</small>`
+        : `${st.name}<br><small>${st.climate}｜当前受 <b>${nm}</b> 控制</small>`;
+      if (L.html !== html) { L.html = html; L.el.innerHTML = html; }
     });
     $('#seasonbar').classList.toggle('off', !S.seasonOn);
   }
@@ -942,7 +1019,8 @@
         <div class="hemiwind"><div>北半球<b style="color:${w.color}">${w.names.N.replace(/盛行西风带|极地东风带/, '').replace(/[（）]/g, '') || w.names.N}</b>${arrowSVG(w.dir.N[0], w.dir.N[1], w.color)}</div>
         <div>南半球<b style="color:${w.color}">${w.names.S.replace(/盛行西风带|极地东风带/, '').replace(/[（）]/g, '') || w.names.S}</b>${arrowSVG(w.dir.S[0], w.dir.S[1], w.color)}</div></div>
         <dl><dt>位置</dt><dd>${w.lat}</dd><dt>形成</dt><dd>${w.formation}</dd><dt>性质</dt><dd>${w.weather}</dd><dt>对气候的影响</dt><dd>${w.climate}</dd>
-        <dt>演示看点</dt><dd>白色虚线：若无地转偏向力，气流沿经线由高压吹向低压；彩色实线：受地转偏向力影响逐渐偏转（<b>北右南左</b>），近地面因摩擦力最终与等压线斜交。</dd></dl>
+        <dt>怎么看偏转</dt><dd>白色虚线表示不考虑偏转时沿经线的路径。跟着白点沿彩色轨迹走，比较气流相对原方向的变化，<b>北半球向右偏，南半球向左偏</b>。近地面有摩擦力，风向与等压线斜交。</dd>
+        <dt>风从哪里来</dt><dd>箭头指向气流的去向，风向按<b>来向</b>命名。${w.id === 'west' ? '北半球的西南风吹向东北，南半球的西北风吹向东南。' : '北半球的东北风吹向西南，南半球的东南风吹向西北。'}</dd></dl>
         <button class="replay" data-replay>⟲ 重新播放偏转过程</button></div>`;
     } else if (f.kind === 'cell') {
       const c = CBY[f.id];
@@ -958,12 +1036,13 @@
   }
   function updateCellStepHighlight() {
     const c = focusedCell(), ol = document.getElementById('cellSteps');
-    if (!c || !ol || c.leaderBranch == null) { branchLabel.el.textContent = ''; return; }
+    if (!c || !ol || c.leaderBranch == null) { if (branchLabel.el.textContent) branchLabel.el.textContent = ''; return; }
     // 路径分支 0上升 1高空 2下沉 3近地面 → 文字顺序（上升起点的环流从上升开始，下沉起点的从下沉开始）
     const def = c.def, order = def.id === 'low' ? [0, 1, 2, 3] : [2, 3, 0, 1];
     const idx = order.indexOf(c.leaderBranch);
     [...ol.children].forEach((li, i) => li.classList.toggle('on', i === idx));
-    branchLabel.el.textContent = ['上升', '高空气流', '下沉', '近地面气流'][c.leaderBranch];
+    const label = ['上升', '高空气流', '下沉', '近地面气流'][c.leaderBranch];
+    if (branchLabel.el.textContent !== label) branchLabel.el.textContent = label;
   }
 
   function setFocus(f, replay) {
@@ -1009,17 +1088,17 @@
     S.view = v;
     S.focus = null; clearTracks(); syncFocusButtons();
     S.layers.cells = true; S.layers.pressure = true;
-    if (S.rotUser === undefined) S.rotUser = S.layers.rotate;   // 记住进入讲解前的自转设置
+    if (S.rotUser === undefined) S.rotUser = S.seasonOn ? S.rotBeforeSeason : S.layers.rotate;   // 记住进入讲解前的自转设置
     S.layers.rotate = !!st.rotate;
     syncToggles();
     if (st.deflect) {
       buildTracks('aloft');
-      S.noteText = '高空：赤道 → 极地的气流受地转偏向力偏转，约 30° 处变成西风';
+      S.noteText = '白虚线为原方向，粉色轨迹向东偏';
       S.noteFn = () => earthWorld(frontLon() - 20, 52, 0.18);
     } else { S.noteText = ''; S.noteFn = null; }
     noteLabel.el.textContent = S.noteText;
-    if (st.season) { setSeason(true); if (!S.seasonPlaying) toggleSeasonPlay(); } else { if (S.seasonPlaying) toggleSeasonPlay(); setSeason(false); }
-    if (S.morphTarget === 0) tweenCam(spherePose(st.deflect ? 12 : 6, st.deflect ? 0.25 : 0), 1.2);
+    if (st.season) { setSeason(true); if (!S.seasonPlaying) toggleSeasonPlay(); } else setSeason(false);
+    if (!st.season && S.morphTarget === 0) tweenCam(spherePose(st.deflect ? 12 : 6, st.deflect ? 0.25 : 0), 1.2);
     $('#stepTitle').textContent = G.STEPS[i].title;
     $('#stepText').innerHTML = G.STEPS[i].text;
     [...$('#stepDots').children].forEach((d, j) => d.classList.toggle('on', j === i));
@@ -1031,9 +1110,8 @@
   function closeSteps(keepFocus) {
     $('#stepper').classList.add('hidden'); S.step = -1; S.view = FULL_VIEW(); S.noteText = ''; S.noteFn = null;
     if (tracks.mode === 'aloft') clearTracks();
-    if (S.rotUser !== undefined) { S.layers.rotate = S.rotUser; S.rotUser = undefined; syncToggles(); }
-    if (S.seasonPlaying) toggleSeasonPlay();
     setSeason(false);
+    if (S.rotUser !== undefined) { S.layers.rotate = S.rotUser; S.rotUser = undefined; syncToggles(); }
     if (!keepFocus) renderInfo();
   }
 
@@ -1050,6 +1128,16 @@
     const objs = [...arrowSets, ...bands].filter(b => b.alpha > 0.3).map(b => b.mesh);
     const hits = ray.intersectObjects(objs);
     if (hits.length && (!earthHit.length || hits[0].distance <= earthHit[0].distance + 0.02)) return hits[0].object.userData.item;
+    // 箭头之间的粒子也属于风带。用地表纹理纬度补充拾取，展开和季移后仍与画面一致。
+    if (earthHit.length && S.view.winds && (S.layers.winds || S.layers.arrows)) {
+      const lat = earthHit[0].uv.y * 180 - 90;
+      const wind = windGroups.find(g => {
+        if (relevance(g) <= 0.3) return false;
+        const [lo, hi] = windRange(g.id, g.hemi);
+        return lat >= lo && lat <= hi;
+      });
+      if (wind) return wind;
+    }
     return null;
   }
   const nameOf = (it) => it.kind === 'pressure' ? PBY[it.id].name + (it.hemi === 'G' ? '' : it.hemi === 'N' ? '（北）' : '（南）')
@@ -1090,7 +1178,7 @@
   });
   function syncToggles() { document.querySelectorAll('#toggles input').forEach(i => i.checked = !!S.layers[i.dataset.l]); }
   document.querySelectorAll('#toggles input').forEach(i => i.onchange = () => { S.layers[i.dataset.l] = i.checked; });
-  $('#speed').oninput = (e) => { S.speed = +e.target.value; $('#speedVal').textContent = S.speed.toFixed(1) + '×'; };
+  $('#speed').oninput = (e) => { S.speed = +e.target.value; $('#speedVal').textContent = S.speed.toFixed(Number.isInteger(S.speed * 10) ? 1 : 2) + '×'; };
   function syncViewButtons() { document.querySelectorAll('#segView button').forEach(b => b.classList.toggle('on', +b.dataset.v === S.morphTarget)); }
   document.querySelectorAll('#segView button').forEach(b => b.onclick = () => setMorphTarget(+b.dataset.v));
   const ms = $('#morphSlider');
@@ -1104,12 +1192,12 @@
   $('#btnReset').onclick = () => {
     setFocus(null); closeSteps(); S.hemi = 'G'; document.querySelectorAll('#segHemi button').forEach(x => x.classList.toggle('on', x.dataset.h === 'G'));
     S.layers = { pressure: true, winds: true, arrows: true, cells: true, labels: true, grid: true, tropics: false, rotate: false, weather: true }; syncToggles();
-    setSeason(false); S.rot = 0;
+    S.paused = false; S.speed = 1; $('#speed').value = '1'; $('#speedVal').textContent = '1.0×';
+    S.month = 4; $('#month').value = '4'; setSeason(false); S.rot = 0; sphereSaved = null;
     if (S.morphTarget === 0) tweenCam(spherePose(8, 0)); else tweenCam(planeCam());
   };
   $('#btnLeft').onclick = () => { $('#leftPanel').classList.toggle('open'); $('#infoPanel').classList.remove('open'); };
   $('#btnRight').onclick = () => { $('#infoPanel').classList.toggle('open'); $('#leftPanel').classList.remove('open'); };
-  $('#btnFull').onclick = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); else document.exitFullscreen(); };
   $('#btnSteps').onclick = () => { setFocus(null); openSteps(); };
   $('#stepPrev').onclick = () => { if (S.step > 0) applyStep(S.step - 1); };
   $('#stepNext').onclick = () => { if (S.step < G.STEPS.length - 1) applyStep(S.step + 1); else closeSteps(); };
@@ -1136,9 +1224,12 @@
     // 窗口或两侧面板宽度变化时，讲解框保持在舞台内
     new ResizeObserver(() => { if (box.style.transform === 'none') place(box.offsetLeft, box.offsetTop); }).observe(document.getElementById('stage'));
     // 放大/缩小：用鼠标拖四个角等比缩放（字号随之变化），拖左右边只改宽度；Ctrl+滚轮也可缩放；记住上次大小
-    const BASE_W = 720;
-    let sz = clamp(+(localStorage.getItem('stepZoom') || 1), 0.6, 2.2);
-    let wPx = +(localStorage.getItem('stepWidth') || 0) || null;   // null = 随字号自动
+    // 部分浏览器禁止本地文件访问存储，此时沿用默认字号与自动宽度。
+    let sz = 1, wPx = null;
+    try {
+      sz = clamp(Number(localStorage.getItem('stepZoom')) || 1, 0.6, 2.2);
+      wPx = Number(localStorage.getItem('stepWidth')) || null;
+    } catch (e) { /* 本次使用默认值 */ }
     const applySize = (z, w) => {
       sz = clamp(z, 0.6, 2.2); box.style.setProperty('--sz', sz);
       wPx = w ? clamp(w, 260, stage.clientWidth - 8) : null;
@@ -1182,41 +1273,37 @@
 
   // 季节控制
   MONTHS.forEach(m => { const s = document.createElement('span'); s.textContent = m.replace('月', ''); $('#monthTicks').appendChild(s); });
-  function setSeason(on) { S.seasonOn = on; $('#seasonOn').checked = on; for (const L of siteMeshes) L.m.visible = on; updateSeason(); }
+  function setSeason(on) {
+    if (on && S.step >= 0 && !G.STEPS[S.step].state.season) closeSteps();
+    if (on && !S.seasonOn) {
+      // 初次观察季节时固定地球，镜头朝向两座城市。仍可手动旋转或重新开启自转。
+      S.rotBeforeSeason = S.layers.rotate;
+      S.layers.rotate = false; S.rot = 0; syncToggles();
+      const pose = spherePose(10, 15 * D2R);
+      if (S.morphTarget === 0) tweenCam(pose, 1);
+      else sphereSaved = pose;
+    } else if (!on && S.seasonOn) {
+      if (S.seasonPlaying) toggleSeasonPlay();
+      if (S.step < 0) { S.layers.rotate = S.rotBeforeSeason; syncToggles(); }
+    }
+    S.seasonOn = on; $('#seasonOn').checked = on;
+    for (const L of siteMeshes) L.m.visible = on;
+    updateSeason();
+  }
+  function setSeasonMonth(m) {
+    if (!Number.isFinite(Number(m))) return;
+    if (S.seasonPlaying) toggleSeasonPlay();
+    S.month = clamp(Number(m), 1, 12.99); $('#month').value = S.month;
+    setSeason(true);
+  }
   $('#seasonOn').onchange = (e) => setSeason(e.target.checked);
-  $('#month').oninput = (e) => { S.month = +e.target.value; updateSeason(); };
+  $('#month').oninput = (e) => setSeasonMonth(e.target.value);
   function toggleSeasonPlay() { S.seasonPlaying = !S.seasonPlaying; $('#seasonPlay').textContent = S.seasonPlaying ? '❚❚' : '▶'; }
   $('#seasonPlay').onclick = toggleSeasonPlay;
 
-  // 小测
-  let qi = 0, score = 0, answered = false;
-  function showQ() {
-    const q = G.QUIZ[qi]; answered = false;
-    $('#quizProg').textContent = `第 ${qi + 1} / ${G.QUIZ.length} 题`;
-    $('#quizQ').textContent = q.q; $('#quizExp').textContent = ''; $('#quizScore').textContent = `得分：${score}`;
-    $('#quizNext').textContent = qi === G.QUIZ.length - 1 ? '查看结果' : '下一题 ›';
-    const box = $('#quizOpts'); box.innerHTML = '';
-    q.opts.forEach((o, i) => {
-      const b = document.createElement('button'); b.textContent = 'ABCD'[i] + '. ' + o;
-      b.onclick = () => {
-        if (answered) return; answered = true;
-        if (i === q.a) score++; b.classList.add(i === q.a ? 'right' : 'wrong'); box.children[q.a].classList.add('right');
-        $('#quizExp').textContent = (i === q.a ? '✔ 回答正确。' : '✘ 正确答案：' + 'ABCD'[q.a] + '。') + q.exp; $('#quizScore').textContent = `得分：${score}`;
-      };
-      box.appendChild(b);
-    });
-  }
-  $('#btnQuiz').onclick = () => { qi = 0; score = 0; $('#quiz').classList.remove('hidden'); showQ(); };
-  $('#quizClose').onclick = () => $('#quiz').classList.add('hidden');
-  $('#quizNext').onclick = () => {
-    if (qi < G.QUIZ.length - 1) { qi++; showQ(); }
-    else { $('#quizQ').textContent = `完成！共答对 ${score} / ${G.QUIZ.length} 题。`; $('#quizOpts').innerHTML = ''; $('#quizExp').textContent = score === G.QUIZ.length ? '全部正确，太棒了！' : '可以点击左侧各带的单独演示复习错题涉及的知识点。'; $('#quizNext').textContent = '再测一次'; qi = -1; score = 0; $('#quizNext').onclick = () => { qi = 0; showQ(); $('#quizNext').onclick = nextHandler; }; }
-  };
-  const nextHandler = $('#quizNext').onclick;
-
   window.addEventListener('keydown', e => {
-    if (e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && e.target.type !== 'range') return;
-    if (e.code === 'Space') { e.preventDefault(); setMorphTarget(S.morphTarget ? 0 : 1); }
+    if (e.key !== 'Escape' && (e.target.closest('input,textarea,select,[contenteditable]') || !$('#quiz').classList.contains('hidden'))) return;
+    if (e.code === 'Space' && !e.target.closest('button')) { e.preventDefault(); setMorphTarget(S.morphTarget ? 0 : 1); }
     else if (e.key === 'Escape') { if (!$('#quiz').classList.contains('hidden')) $('#quiz').classList.add('hidden'); else if (S.step >= 0) closeSteps(); else setFocus(null); }
     else if (e.key === 'ArrowRight' && S.step >= 0) { e.preventDefault(); $('#stepNext').click(); }
     else if (e.key === 'ArrowLeft' && S.step >= 0) { e.preventDefault(); $('#stepPrev').click(); }
@@ -1288,8 +1375,23 @@
   let lastSize = [0, 0];
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight;
+    if (!w || !h) return;
+    // 投屏和分步讲解时给南北两端留出空间，偏移投影中心，拾取仍使用同一个相机。
+    const box = $('#stepper');
+    const top = box.offsetHeight && box.offsetLeft >= 0 ? Math.min(box.offsetHeight + 15, h * 0.35) : 0;
+    const bottom = Math.min($('#seasonbar').offsetHeight + 13, h * 0.32);
+    const extent = w < 560 ? 1.93 : 2.25;
+    const available = Math.max(0.4, (h - top - bottom) / h);
+    camera.zoom = Math.min(1, available * Math.max(1, extent * h / (w * 1.42)));
+    camera.setViewOffset(w, h, 0, (bottom - top) / 2, w, h);
     if (w === lastSize[0] && h === lastSize[1]) return;
     lastSize = [w, h];
+    const compact = w < 740 || h < 500;
+    if (compact !== S.compact) {
+      S.compact = compact;
+      for (const L of labels) if (L.compact) L.el.innerHTML = compact ? L.compact : L.html;
+      updateSeason();
+    }
     renderer.setSize(w, h, false); camera.aspect = w / Math.max(h, 1); camera.updateProjectionMatrix();
     // 窗口变化时重新适配视距（保持当前视角方向）
     if (!morphCam && !S.morphDragging) {
@@ -1300,7 +1402,10 @@
       } else if (S.morph === 1) { const p = planeCam(); camera.position.copy(p.pos); controls.target.copy(p.tgt); }
     }
   }
-  new ResizeObserver(resize).observe(stage);
+  const stageObserver = new ResizeObserver(resize);
+  stageObserver.observe(stage);
+  stageObserver.observe($('#stepper'));
+  stageObserver.observe($('#seasonbar'));
   resize();
 
   // ------------------------------------------------------------------ 主循环
@@ -1312,7 +1417,7 @@
   function frame(now) {
     const realDt = Math.min(0.3, Math.max(0, (now - last) / 1000)); last = now;
     const rdt = Math.min(0.05, realDt);   // 粒子等模拟步长上限，避免跳变
-    const dt = rdt * S.speed;
+    const dt = S.paused ? 0 : rdt * S.speed;
     S.time += dt; S.focusTime += dt;
 
     // 立体 ↔ 平面
@@ -1335,7 +1440,7 @@
     controls.screenSpacePanning = true;
 
     // 季节播放
-    if (S.seasonPlaying && S.seasonOn) { S.month += dt * 1.3; if (S.month >= 13) S.month -= 12; $('#month').value = S.month; updateSeason(); }
+    if (dt && S.seasonPlaying && S.seasonOn) { S.month += dt * 1.3; if (S.month >= 13) S.month -= 12; $('#month').value = S.month; updateSeason(); }
 
     // 自转
     if (S.layers.rotate && !flat) S.rot += dt * 0.12;
@@ -1369,16 +1474,18 @@
     S.stars.material.opacity = 0.6 * (1 - S.e * 0.7);
 
     const ps = lerp(1, 1.9, S.e);
-    windCloud.mat.uniforms.uScale.value = vertCloud.mat.uniforms.uScale.value = trackCloud.mat.uniforms.uScale.value = ps;
+    windCloud.mat.uniforms.uScale.value = vertCloud.mat.uniforms.uScale.value = ps;
+    trackCloud.mat.uniforms.uScale.value = Math.max(ps, camera.position.distanceTo(controls.target) / 4.5) * renderer.getPixelRatio();
     cellCloud.mat.uniforms.uScale.value = profRain.mat.uniforms.uScale.value = lerp(1, 1.6, S.e);
     rainCloud.mat.uniforms.uScale.value = ps;
-    stepWinds(dt); stepCells(dt); stepVertical(); stepClouds(dt); stepTracks(rdt);
+    stepWinds(dt); stepCells(dt); stepVertical(); stepClouds(dt); stepTracks(dt);
     renderer.render(scene, camera);
-    updateLabels();
     updateCellStepHighlight();
+    updateLabels();
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 
-  window.__app = { S, setFocus, setMorphTarget, applyStep, camera, controls, planeCam };
+  window.__app = { S, setFocus, setMorphTarget, applyStep, camera, controls, planeCam, renderer, scene,
+    setSeason, setSeasonMonth, controllingBelt, toggleSeasonPlay };
 })();

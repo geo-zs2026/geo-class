@@ -3,11 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>三圈环流与气压带、风带 · 交互模型</title>
-<link rel="stylesheet" href="css/style.css?v=26">
+<link rel="stylesheet" href="css/style.css?v=27">
+<link rel="stylesheet" href="../../css/classroom.css?v=1">
 </head>
-<body>
+<body class="sanquan">
 <header class="topbar">
+  <button id="btnHome" title="返回专题讲解页" aria-label="返回专题讲解页" onclick="location.href='../../topic/sanquan.html'">←</button>
   <div class="brand">
     <div class="logo"><span></span></div>
     <div>
@@ -17,21 +20,29 @@
   </div>
   <div class="viewswitch">
     <div class="seg" id="segView">
-      <button data-v="0" class="on">🌐 立体</button>
-      <button data-v="1">🗺 平面</button>
+      <button data-v="0" class="on">立体</button>
+      <button data-v="1">平面</button>
     </div>
     <label class="morph" title="拖动查看立体 → 平面的展开过程">
-      <span>立体</span><input type="range" id="morphSlider" min="0" max="1" step="0.001" value="0"><span>平面</span>
+      <span>立体</span><input type="range" id="morphSlider" aria-label="立体至平面展开程度" min="0" max="1" step="0.001" value="0"><span>平面</span>
     </label>
   </div>
   <div class="actions">
-    <button id="btnHome" title="返回地理可视化课堂" onclick="location.href='../../topic/sanquan.html'">← 返回</button>
-    <button id="btnLeft" class="narrow">☰ 分带</button>
-    <button id="btnRight" class="narrow">ⓘ 讲解</button>
-    <button id="btnSteps" class="primary">▶ 形成过程</button>
-    <button id="btnQuiz">✎ 课堂小测</button>
-    <button id="btnReset">⟲ 重置</button>
-    <button id="btnFull">⛶ 全屏</button>
+    <button id="btnLeft" class="narrow" aria-controls="leftPanel">分带</button>
+    <button id="btnClimate" class="feature" title="查看雅典与阿布贾的气温降水图">气候图</button>
+    <button id="btnSteps" class="primary" title="分步讲解形成过程">形成过程</button>
+    <button id="btnRight" class="narrow" aria-controls="infoPanel">讲解</button>
+    <button id="btnPause" title="暂停或继续动画（P）" aria-pressed="false">Ⅱ 暂停</button>
+    <button id="btnQuiz">课堂小测</button>
+    <button id="btnTeach" aria-pressed="false" title="隐藏两侧面板，放大演示区（T）">投屏</button>
+    <button id="btnReset">重置</button>
+    <button id="btnMore" aria-controls="tools" aria-expanded="false" title="更多课堂工具">更多 ▾</button>
+    <div id="tools" hidden>
+      <button id="btnFull">全屏</button>
+      <button id="btnDraw">画笔标注</button>
+      <button id="btnShot" title="保存当前三维画面和标注">保存画面</button>
+      <label>画质<select id="quality"><option value="low">流畅</option><option value="mid" selected>标准</option><option value="high">高清</option></select></label>
+    </div>
   </div>
 </header>
 
@@ -70,7 +81,7 @@
         <label><input type="checkbox" data-l="rotate"><span>地球自转</span></label>
       </div>
       <div class="speed">
-        <span>动画速度</span><input type="range" id="speed" min="0" max="2.5" step="0.05" value="1"><b id="speedVal">1.0×</b>
+        <span>动画速度</span><input type="range" id="speed" aria-label="动画速度" min="0" max="2.5" step="0.05" value="1"><b id="speedVal">1.0×</b>
       </div>
     </section>
     <section class="tips">
@@ -79,6 +90,7 @@
         <li>拖动旋转地球，滚轮缩放，右键平移</li>
         <li>拖动左右两侧面板的边缘可调整宽度，点边缘的箭头可收起/展开</li>
         <li>直接点击地球上的色带、箭头或环流也可选中</li>
+        <li><kbd>P</kbd> 暂停动画，<kbd>T</kbd> 切换投屏布局。更多工具中可调整画质、标注和保存画面。</li>
         <li>快捷键：<kbd>空格</kbd> 立体/平面切换，<kbd>Esc</kbd> 显示全部，<kbd>←</kbd><kbd>→</kbd> 形成过程翻页，<kbd>[</kbd><kbd>]</kbd> 收起/展开两侧面板</li>
       </ul>
     </section>
@@ -87,6 +99,13 @@
   <div class="stage" id="stage">
     <canvas id="scene"></canvas>
     <div id="labels"></div>
+    <canvas id="ink" hidden></canvas>
+    <div id="penbar" hidden>
+      <button data-pen="#ffcd48" aria-label="黄色画笔" aria-pressed="true"></button>
+      <button data-pen="#ff7966" aria-label="红色画笔" aria-pressed="false"></button>
+      <button data-pen="#ffffff" aria-label="白色画笔" aria-pressed="false"></button>
+      <button id="btnUndo">撤销</button><button id="btnErase">清空</button><button id="btnPenDone">完成</button>
+    </div>
     <div id="tooltip"></div>
 
     <div class="legend" id="legend">
@@ -101,9 +120,10 @@
     </div>
 
     <div class="seasonbar" id="seasonbar">
+      <div class="months-pick"><button data-month="1">1月</button><button data-month="7">7月</button></div>
       <label class="chk"><input type="checkbox" id="seasonOn"><span>季节移动</span></label>
       <button id="seasonPlay" class="icon" title="播放/暂停">▶</button>
-      <input type="range" id="month" min="1" max="12.99" step="0.01" value="4">
+      <input type="range" id="month" aria-label="月份" min="1" max="12.99" step="0.01" value="4">
       <div class="months" id="monthTicks"></div>
       <div class="readout" id="seasonReadout">年平均位置</div>
     </div>
@@ -131,22 +151,24 @@
   <div class="gutter r" data-side="r" title="拖动调整右侧面板宽度 · 双击恢复默认"><button class="knob" title="收起/展开右侧面板">›</button><span class="wtip"></span></div>
 </main>
 
-<div class="modal hidden" id="quiz">
+<div class="modal hidden" id="quiz" role="dialog" aria-modal="true" aria-label="课堂小测">
   <div class="card">
-    <div class="quizhead"><h3>课堂小测</h3><span id="quizProg"></span><button class="icon close" id="quizClose">✕</button></div>
+    <div class="quizhead"><h3>课堂小测</h3><span id="quizProg"></span><button class="icon close" id="quizClose" aria-label="关闭课堂小测">✕</button></div>
     <p class="q" id="quizQ"></p>
     <div class="opts" id="quizOpts"></div>
-    <div class="exp" id="quizExp"></div>
+    <div class="exp" id="quizExp" aria-live="polite"></div>
     <div class="quizfoot"><span id="quizScore"></span><button class="primary" id="quizNext">下一题 ›</button></div>
   </div>
 </div>
 
-<footer class="credit">素材与数据：GuEarth（Apache-2.0，气压带/风带数据模型参考） · Natural Earth 陆地数据（公有领域） · three.js（MIT） · 气压带位置与季节移动幅度为示意</footer>
+<footer class="credit">气候图：NASA POWER · GuEarth（Apache-2.0，气压带/风带数据模型参考） · Natural Earth 陆地数据（公有领域） · three.js（MIT） · 气压带位置与季节移动幅度为示意</footer>
 
 <script src="lib/three.min.js"></script>
 <script src="lib/OrbitControls.js"></script>
 <script src="js/land.js"></script>
-<script src="js/data.js?v=25"></script>
-<script src="js/app.js?v=26"></script>
+<script src="js/data.js?v=26"></script>
+<script src="js/app.js?v=27"></script>
+<script src="../../js/classroom.js?v=1"></script>
+<script src="js/climate.js?v=1"></script>
 </body>
 </html>

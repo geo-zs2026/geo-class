@@ -1,0 +1,168 @@
+/* 三态对比弹窗。三幅剖面采用相同宽高和标尺。 */
+#compareDialog {
+  --space: clamp(14px, 1.55vw, 26px);
+  --gap: clamp(8px, 1.1vw, 18px);
+  width: min(96vw, 1510px);
+  max-width: none;
+  max-height: 95vh;
+  max-height: 95dvh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid #415d7d;
+  border-radius: 19px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #405575 #0d192d;
+  color: #edf4ff;
+  background: linear-gradient(155deg, #142a45, #0b172c 47%, #091325);
+  box-shadow: 0 20px 90px #000a;
+  font-size: clamp(14px, 1.1vw, 17px);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+#compareDialog::backdrop { background: #020917d9; backdrop-filter: blur(6px); }
+#compareDialog :is(h2, h3, p) { margin: 0; }
+#compareDialog button { white-space: nowrap; color: #d5e3f7; }
+#compareDialog button:hover { color: white; background: #254261; }
+#compareDialog button[aria-pressed=true] { color: #fff; background: #1c58a0; border-color: #5faaff; }
+#compareDialog :focus-visible { outline: 2px solid #9ad4ff; outline-offset: 2px; }
+.ec-head, .ec-tools, .ec-state, .ec-stat, .ec-sample, .ec-scale, .ec-presets, .ec-key, .ec-key span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ec-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 14px var(--space);
+  border-bottom: 1px solid #96c3ff24;
+  background: #0f2038;
+}
+.ec-head h2 { font-size: 1.45em; flex: 1; letter-spacing: .04em; }
+#compareBack { background: #1e456f; border-color: #4b79a6; }
+.ec-body { padding: var(--space); }
+.ec-tools { flex-wrap: wrap; }
+.ec-tools button { padding: 6px 1.25em; }
+#compareDialog .ec-cue { padding: .8em 0 1em; color: #c8d9f2; font-size: 1.02em; }
+.ec-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
+.ec-cards article {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 13px;
+  border: 1px solid #354964;
+  background: #12253d;
+}
+.ec-state, .ec-detail { padding: 12px var(--gap); }
+.ec-state, .ec-stat { justify-content: space-between; }
+.ec-state { border-bottom: 1px solid #49607a; }
+.ec-state h3 { color: var(--tone); font-size: 1.28em; }
+.ec-state span { color: #becde2; font-size: .92em; }
+.ec-state b { margin-left: .15em; color: var(--tone); font-size: 1.17em; }
+.ec-detail p { font-weight: 600; font-size: 1.04em; }
+.ec-stat { margin-top: .6em; font-size: .94em; color: #c1d0e6; }
+.ec-stat b { margin-left: .12em; font-size: 1.2em; color: #fff; }
+.ec-stat button { padding: 5px 9px; }
+
+/* 海温场、矢量标记及可拖动的取样线共用画幅。 */
+.ec-plot {
+  position: relative;
+  aspect-ratio: 420 / 232;
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
+  background: linear-gradient(#102844 0%, #32638a 33%, #67a3bb 49%, #103b70 60%);
+}
+.ec-plot :is(canvas, svg) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.ec-layer { transition: opacity .22s; }
+.ec-layer.ec-dim { opacity: .14; }
+.ec-rain path { stroke-dasharray: 6 6; animation: ec-drop .4s linear infinite; }
+.ec-flow { animation: ec-lift 1s linear infinite; }
+.ec-blow { animation: ec-wind 1.2s ease-in-out infinite; }
+.ec-frozen .ec-plot * { animation-play-state: paused; }
+@keyframes ec-drop { to { stroke-dashoffset: -12; } }
+@keyframes ec-lift { to { stroke-dashoffset: -22; } }
+@keyframes ec-wind {
+  0% { transform: translateX(-5px); opacity: .72; }
+  45% { opacity: 1; }
+  100% { transform: translateX(5px); opacity: .72; }
+}
+.ec-sample {
+  gap: var(--gap);
+  background: #0e2038;
+  border: 1px solid #2b425f;
+  border-radius: 12px;
+  padding: .8em var(--gap);
+  margin-top: var(--gap);
+}
+.ec-sample label { display: flex; gap: 10px; align-items: baseline; }
+.ec-sample b { color: #82c9ff; min-width: 4.1em; }
+.ec-scale { flex: 1; min-width: 0; white-space: nowrap; font-size: .91em; color: #c6d8ef; }
+#compareLongitude { flex: 1 1 0; cursor: ew-resize; accent-color: #63b5ff; min-width: 0; height: 28px; margin: 0 4px; }
+.ec-presets button { padding: 5px 10px; }
+.ec-key {
+  flex-wrap: wrap;
+  gap: 4px 17px;
+  color: #c8d5e9;
+  font-size: .91em;
+  padding-top: 1em;
+}
+.ec-key span { gap: 5px; white-space: nowrap; }
+.ec-key i { font-size: 1.55em; line-height: 1; font-weight: 700; font-style: normal; color: #ffda57; }
+.ec-key :nth-child(2) i { color: #ff8c60; }
+.ec-key :nth-child(3) i { color: white; }
+.ec-key :nth-child(4) i { color: #74f5ff; }
+.ec-ramp { width: 6em; height: .72em; border: 1px solid #ffffff30; border-radius: .3em; }
+.ec-key small { font-size: 1em; color: #a7b8d0; margin-left: auto; }
+
+@media (max-width: 1080px), (max-height: 650px) {
+  #compareDialog { --space: 12px; --gap: 9px; }
+  .ec-head, .ec-state, .ec-detail { padding-block: 8px; }
+  .ec-stat button { padding: 4px 6px; }
+  .ec-key { gap: 6px 12px; }
+  .ec-state h3 { font-size: 1.14em; }
+  .ec-state span { font-size: .86em; }
+  .ec-presets, .ec-tools { gap: 5px; }
+  #compareDialog .ec-cue { padding: .55em 0; }
+}
+@media (min-width: 761px) and (max-width: 935px) {
+  .ec-state { flex-wrap: wrap; gap: 2px 6px; }
+  .ec-state b { font-size: 1em; }
+  .ec-stat, .ec-detail p { font-size: .9em; }
+  .ec-stat button { padding-inline: 4px; }
+}
+/* 竖屏按行对齐三个剖面，保留同屏比较和切回三维的入口。 */
+@media (max-width: 760px) {
+  #compareDialog { --space: 9px; --gap: 7px; width: 98vw; max-height: 98vh; max-height: 98dvh; border-radius: 13px; }
+  .ec-head h2 { font-size: 1.25em; }
+  .ec-head h2 span { display: none; }
+  .ec-head button { padding: 6px 9px; }
+  .ec-tools { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .ec-tools button { padding: 6px 0; }
+  .ec-cards { grid-template-columns: 1fr; }
+  .ec-cards article {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(41%, 185px);
+    grid-template-rows: auto 1fr;
+    background: #102139;
+  }
+  .ec-plot { grid-column: 1; grid-row: 1 / 3; width: 100%; align-self: center; }
+  .ec-state, .ec-detail { grid-column: 2; padding: 4px var(--gap); }
+  .ec-state { display: block; border-bottom: 0; padding-bottom: 0; line-height: 1.25; }
+  .ec-detail { display: flex; flex-direction: column; justify-content: space-between; }
+  .ec-state span, .ec-detail p, .ec-stat { font-size: 12px; }
+  .ec-stat { display: block; margin-top: 1px; }
+  .ec-stat button { display: block; padding: 4px 8px; margin-top: 3px; width: 100%; }
+  .ec-stat b { font-size: 1.08em; }
+  .ec-sample { display: grid; grid-template-columns: auto 1fr; padding-block: 5px; gap: 0 4px; }
+  .ec-presets { justify-content: end; }
+  .ec-presets button { padding: 4px 7px; }
+  .ec-scale { grid-row: 2; grid-column: 1 / -1; }
+  .ec-key { justify-content: center; font-size: 12px; padding-top: 8px; }
+  .ec-key small { margin: auto; }
+}
+@media (max-width: 365px) {
+  .ec-sample label { gap: 3px; }
+  .ec-presets button { padding: 4px; }
+  .ec-state span { font-size: 11px; }
+}

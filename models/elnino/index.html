@@ -3,11 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>厄尔尼诺与拉尼娜 · 交互模型</title>
-<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="../../css/classroom.css?v=1">
+<link rel="stylesheet" href="css/compare.css?v=1">
 </head>
-<body>
+<body class="elnino">
 <header class="topbar">
+  <button id="btnHome" title="返回专题讲解页" aria-label="返回专题讲解页" onclick="location.href='../../topic/elnino.html'">←</button>
   <div class="brand">
     <div class="logo wave"><span></span></div>
     <div>
@@ -17,19 +21,27 @@
   </div>
   <div class="viewswitch">
     <div class="seg" id="segView">
-      <button data-v="block" class="on">🌊 太平洋剖面</button>
-      <button data-v="globe">🌐 全球影响</button>
+      <button data-v="block" class="on">太平洋剖面</button>
+      <button data-v="globe">全球影响</button>
     </div>
   </div>
   <div class="actions">
-    <button id="btnHome" title="返回地理可视化课堂" onclick="location.href='../../topic/elnino.html'">← 返回</button>
-    <button id="btnLeft" class="narrow">☰ 演示</button>
-    <button id="btnRight" class="narrow">ⓘ 讲解</button>
-    <button id="btnSteps" class="primary">▶ 形成过程</button>
-    <a class="btnlink" id="btnLive" href="https://earth.nullschool.net/#current/ocean/surface/currents/overlay=sea_surface_temp_anomaly/orthographic=-150,0,500" target="_blank" rel="noopener" title="数据来自 earth.nullschool.net（实时观测）：黄红色表示比常年偏暖，蓝色表示偏冷；国内访问可能较慢">🌐 查看实时海温</a>
-    <button id="btnQuiz">✎ 课堂小测</button>
-    <button id="btnReset">⟲ 重置</button>
-    <button id="btnFull">⛶ 全屏</button>
+    <button id="btnLeft" class="narrow" aria-controls="leftPanel">演示</button>
+    <button id="btnCompare" class="feature" title="并排比较三种海洋状态">三态对比</button>
+    <button id="btnSteps" class="primary" title="分步讲解形成过程">形成过程</button>
+    <button id="btnRight" class="narrow" aria-controls="infoPanel">讲解</button>
+    <button id="btnPause" title="暂停或继续动画（P）" aria-pressed="false">Ⅱ 暂停</button>
+    <button id="btnQuiz">课堂小测</button>
+    <button id="btnTeach" aria-pressed="false" title="隐藏两侧面板，放大演示区（T）">投屏</button>
+    <button id="btnReset">重置</button>
+    <button id="btnMore" aria-controls="tools" aria-expanded="false" title="更多课堂工具">更多 ▾</button>
+    <div id="tools" hidden>
+      <button id="btnFull">全屏</button>
+      <button id="btnDraw">画笔标注</button>
+      <button id="btnShot" title="保存当前三维画面和标注">保存画面</button>
+      <a class="btnlink" id="btnLive" href="https://earth.nullschool.net/#current/ocean/surface/currents/overlay=sea_surface_temp_anomaly/orthographic=-150,0,500" target="_blank" rel="noopener" title="联网打开 earth.nullschool.net（海温距平）：黄红色表示比常年偏暖，蓝色表示偏冷；国内访问可能较慢">实时海温 ↗</a>
+      <label>画质<select id="quality"><option value="low">流畅</option><option value="mid" selected>标准</option><option value="high">高清</option></select></label>
+    </div>
   </div>
 </header>
 
@@ -43,7 +55,7 @@
     <section>
       <h2>海温显示</h2>
       <div class="seg small" id="segSst">
-        <button data-m="abs" class="on">实际海温</button><button data-m="anom">海温距平</button>
+        <button data-m="abs" class="on">海温值</button><button data-m="anom">海温距平</button>
       </div>
     </section>
     <section>
@@ -60,7 +72,7 @@
         <label><input type="checkbox" data-l="labels" checked><span>文字标注</span></label>
       </div>
       <div class="speed">
-        <span>动画速度</span><input type="range" id="speed" min="0" max="2.5" step="0.05" value="1"><b id="speedVal">1.0×</b>
+        <span>动画速度</span><input type="range" id="speed" aria-label="动画速度" min="0" max="2.5" step="0.05" value="1"><b id="speedVal">1.0×</b>
       </div>
     </section>
     <section class="tips">
@@ -69,6 +81,7 @@
         <li>拖动旋转视角，滚轮缩放，右键平移</li>
         <li>拖动底部滑块，可以在拉尼娜—正常—厄尔尼诺之间连续变化</li>
         <li>拖动左右两侧面板的边缘可调整宽度，点边缘的箭头可收起/展开</li>
+        <li><kbd>P</kbd> 暂停动画，<kbd>T</kbd> 切换投屏布局。更多工具中可调整画质、标注和保存画面。</li>
         <li>快捷键：<kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 拉尼娜/正常/厄尔尼诺，<kbd>空格</kbd> 切换视图，<kbd>Esc</kbd> 显示全部，<kbd>←</kbd><kbd>→</kbd> 形成过程翻页，<kbd>[</kbd><kbd>]</kbd> 收起/展开两侧面板</li>
       </ul>
     </section>
@@ -77,6 +90,13 @@
   <div class="stage" id="stage">
     <canvas id="scene"></canvas>
     <div id="labels"></div>
+    <canvas id="ink" hidden></canvas>
+    <div id="penbar" hidden>
+      <button data-pen="#ffcd48" aria-label="黄色画笔" aria-pressed="true"></button>
+      <button data-pen="#ff7966" aria-label="红色画笔" aria-pressed="false"></button>
+      <button data-pen="#ffffff" aria-label="白色画笔" aria-pressed="false"></button>
+      <button id="btnUndo">撤销</button><button id="btnErase">清空</button><button id="btnPenDone">完成</button>
+    </div>
 
     <div class="legend sstlegend" id="legend">
       <div class="lgt" id="lgTitle">海表温度 (℃)</div>
@@ -97,7 +117,7 @@
       </div>
       <button id="cyclePlay" class="icon" title="自动循环演示：正常 → 厄尔尼诺 → 正常 → 拉尼娜">▶</button>
       <div class="sl">
-        <input type="range" id="stateSlider" min="-1" max="1" step="0.001" value="0">
+        <input type="range" id="stateSlider" aria-label="拉尼娜至厄尔尼诺模拟强度" min="-1" max="1" step="0.001" value="0">
         <div class="sticks"><span>拉尼娜</span><span>正常</span><span>厄尔尼诺</span></div>
       </div>
       <div class="readout" id="stateReadout"></div>
@@ -126,22 +146,24 @@
   <div class="gutter r" data-side="r" title="拖动调整右侧面板宽度 · 双击恢复默认"><button class="knob" title="收起/展开右侧面板">›</button><span class="wtip"></span></div>
 </main>
 
-<div class="modal hidden" id="quiz">
+<div class="modal hidden" id="quiz" role="dialog" aria-modal="true" aria-label="课堂小测">
   <div class="card">
-    <div class="quizhead"><h3>课堂小测</h3><span id="quizProg"></span><button class="icon close" id="quizClose">✕</button></div>
+    <div class="quizhead"><h3>课堂小测</h3><span id="quizProg"></span><button class="icon close" id="quizClose" aria-label="关闭课堂小测">✕</button></div>
     <p class="q" id="quizQ"></p>
     <div class="opts" id="quizOpts"></div>
-    <div class="exp" id="quizExp"></div>
+    <div class="exp" id="quizExp" aria-live="polite"></div>
     <div class="quizfoot"><span id="quizScore"></span><button class="primary" id="quizNext">下一题 ›</button></div>
   </div>
 </div>
 
-<footer class="credit">海温、温跃层、环流强度均为示意 · 2026 年实况数据来源：NOAA CPC、澳大利亚气象局、中国气象局 · 地形：Natural Earth 海岸线（公有领域）+ 程序生成高程（示意） · 实时海温链接 earth.nullschool.net（cambecc/earth） · three.js（MIT）</footer>
+<footer class="credit">海温、温跃层、环流强度均为示意 · 2026 年案例：NOAA CPC · 地形：Natural Earth 海岸线（公有领域）+ 程序生成高程（示意） · 实时海温链接 earth.nullschool.net（cambecc/earth） · three.js（MIT）</footer>
 
 <script src="lib/three.min.js"></script>
 <script src="lib/OrbitControls.js"></script>
 <script src="js/land.js"></script>
-<script src="js/data.js?v=3"></script>
-<script src="js/app.js?v=8"></script>
+<script src="js/data.js?v=4"></script>
+<script src="js/app.js?v=9"></script>
+<script src="../../js/classroom.js?v=1"></script>
+<script src="js/compare.js?v=1"></script>
 </body>
 </html>

@@ -17,7 +17,7 @@
   const S = {
     s: 0, sTarget: 0, sDragging: false, view: 'block', sst: 'abs',
     layers: Object.assign({}, LAYERS0), focus: null, hl: null, step: -1,
-    speed: 1, time: 0, cycle: null, p: null,
+    speed: 1, paused: false, time: 0, cycle: null, p: null,
   };
   const ALPHA = {}; for (const k of Object.keys(LAYERS0)) ALPHA[k] = LAYERS0[k] ? 1 : 0;
 
@@ -39,7 +39,11 @@
 
   // ------------------------------------------------------------------ 渲染器
   const stage = $('#stage'), canvas = $('#scene');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  // 部分旧电脑关闭了硬件加速。无法创建绘图上下文时，由课堂工具显示离线视频。
+  const attrs = { antialias: true, alpha: true };
+  const context = canvas.getContext('webgl2', attrs) || canvas.getContext('webgl', attrs);
+  if (!context) return;
+  const renderer = new THREE.WebGLRenderer({ canvas, context, ...attrs });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(38, 1.6, 0.1, 200);
@@ -95,13 +99,21 @@
   function anomEN(u, z) { return 3.3 * ss(0.2, 0.6, u) * (1 - 0.12 * ss(0.8, 1, u)) * gauss(z, 1.1) + (1.2 * ss(0.8, 1, u) + 2.0 * ss(0.94, 1, u)) * ss(-0.3, 0.9, z) - 0.5 * (1 - ss(0, 0.25, u)) - 0.5 * (1 - ss(0, 0.32, u)) * (1 - gauss(z, 1.0)); }
   // 拉尼娜距平：赤道中东太平洋偏冷（Niño3.4 区平均 ≈ −1.6℃），西太平洋略偏暖
   function anomLN(u, z) { return -2.1 * ss(0.22, 0.6, u) * gauss(z, 1.0) - 1.0 * ss(0.9, 1, u) * ss(-0.3, 0.9, z) + 0.5 * (1 - ss(0, 0.3, u)); }
-  // Niño3.4 区（5°N–5°S，170°W–120°W）平均海温距平 —— 直接由模型海温场计算，保证读数与画面一致
-  function nino34(P) {
-    let sum = 0, n = 0;
-    for (let i = 0; i <= 10; i++) for (let j = 0; j <= 6; j++) { const u = lerp(0.4375, 0.75, i / 10), z = lerp(-5 / 7.5, 5 / 7.5, j / 6); sum += anomAt(u, z, P); n++; }
-    return sum / n;
-  }
   const anomAt = (u, z, P) => P.sp * anomEN(u, z) + P.sn * anomLN(u, z);
+  // Niño3.4 区（5°N–5°S，170°W–120°W）平均距平。场对两种异常强度线性，采样只需做一次。
+  function areaMean(field) {
+    let sum = 0, weight = 0;
+    for (let j = 0; j <= 6; j++) {
+      const lat = lerp(-5, 5, j / 6), w = Math.cos(lat * Math.PI / 180);
+      for (let i = 0; i <= 10; i++) {
+        sum += field(U(xOfLon(lerp(190, 240, i / 10))), -lat / LATK) * w;
+        weight += w;
+      }
+    }
+    return sum / weight;
+  }
+  const meanEN = areaMean(anomEN), meanLN = areaMean(anomLN);
+  function nino34(P) { return P.sp * meanEN + P.sn * meanLN; }
   const thermoD = (u, P) => P.dW + (P.dE - P.dW) * Math.pow(u, 1.4);
   function tProfile(u, depth, P) {
     const Ts = sstNormal(u, 0) + anomAt(u, 0, P), D = thermoD(u, P);
@@ -113,6 +125,9 @@
   function seaH(x, z, t, P) {
     return (0.5 - U(x)) * P.tilt * (1 - ss(5.0, 6.2, Math.abs(x))) + 0.008 * Math.sin(1.7 * x + 1.3 * t) * Math.cos(2.1 * z - 0.9 * t) + 0.004 * Math.sin(4.3 * x - 2.0 * t + z * 3);
   }
+  // 剖面色带、温跃层虚线和流线共用从当地海面到槽底的深度坐标。
+  const sectionY = (h, depth) => lerp(h, -DEP, depth / DEP);
+  const atDepth = (x, depth, P) => sectionY(seaH(x, Z1, S.time, P), depth);
   // 28℃ 等温线在赤道附近的位置（暖池东界）
   function iso28X(P) {
     let prev = null;
@@ -540,16 +555,21 @@
   const cur = makeStreaks(200);
   cur.x = new Float32Array(cur.n); cur.z = new Float32Array(cur.n); cur.ph = new Float32Array(cur.n);
   for (let i = 0; i < cur.n; i++) { cur.x[i] = lerp(X0, X1, Math.random()); cur.z[i] = lerp(-1.4, 1.4, Math.random()); cur.ph[i] = Math.random() * 6.28; }
+  // 信风减弱后，沿赤道先出现向东的暖水回流。两侧的信风洋流仍偏西。
+  function surfaceFlow(P, z) {
+    const west = -0.42 * P.tw * (0.35 + 0.65 * gauss(z, 0.9));
+    return west + 0.58 * ss(0.15, 0.53, P.sp) * gauss(z, 0.72);
+  }
   function stepCurrent(P, alpha, dt) {
     for (let i = 0; i < cur.n; i++) {
       let x = cur.x[i]; const z = cur.z[i];
-      const vx = (-0.42 * (1 - P.sp + 0.5 * P.sn) + 0.32 * P.sp) * (0.35 + 0.65 * gauss(z, 0.9));
+      const vx = surfaceFlow(P, z);
       x += vx * dt;
       if (x < X0 + 0.05) { x = X1 - 0.05 - 0.2 * Math.random(); cur.z[i] = lerp(-1.5, 1.5, Math.random()); }
       else if (x > X1 - 0.05) { x = X0 + 0.05 + 0.2 * Math.random(); cur.z[i] = lerp(-1.5, 1.5, Math.random()); }
       cur.x[i] = x;
       const tl = Math.sign(vx || -1) * (0.18 + Math.abs(vx) * 0.9);
-      const k = alpha * 0.32 * ss(0, 0.5, Math.min(x - X0, X1 - x)) * clamp(Math.abs(vx) * 4, 0.2, 1) * (0.7 + 0.3 * Math.sin(S.time * 2 + cur.ph[i]));
+      const k = alpha * (vx > 0 ? 0.68 : 0.4) * ss(0, 0.5, Math.min(x - X0, X1 - x)) * clamp(Math.abs(vx) * 4, 0.2, 1) * (0.7 + 0.3 * Math.sin(S.time * 2 + cur.ph[i]));
       const y = seaH(x, z, S.time, P) + 0.018;
       cur.set(i, x, y, z, x - tl, y, z, 0.85 * k, 0.95 * k, 1.0 * k);
     }
@@ -561,8 +581,9 @@
   upw.t = new Float32Array(upw.n); upw.x0 = new Float32Array(upw.n);
   for (let i = 0; i < upw.n; i++) { upw.t[i] = Math.random(); upw.x0[i] = lerp(3.7, 4.95, Math.random()); }
   function upPath(t, x0, P, out) {
-    if (t < 0.6) { const k = ss(0, 1, t / 0.6); out[0] = x0 - 0.2 * k; out[1] = lerp(-1.75, -0.07, k); }
-    else { const k = (t - 0.6) / 0.4; out[0] = x0 - 0.2 - k * 2.4; out[1] = seaH(out[0], Z1, S.time, P) - 0.07; }
+    const rise = ss(0, 0.6, t);
+    out[0] = x0 - 0.2 * rise - Math.max(0, (t - 0.6) / 0.4) * 2.4;
+    out[1] = atDepth(out[0], lerp(1.75, 0.07, rise), P);
     return out;
   }
   function stepUpwell(P, alpha, dt) {
@@ -681,8 +702,9 @@
     const fp = frontGeo.attributes.position.array;
     for (let i = 0; i <= FNX; i++) {
       const x = lerp(XL, XR, i / FNX), h = isNaN(frontLand[i]) ? seaH(x, Z1, t, P) : frontLand[i] + seaBase(x, P) + 0.012;
-      for (let j = 0; j <= FNY; j++) { const k = (j * (FNX + 1) + i) * 3, r = j / FNY; fp[k] = x; fp[k + 1] = lerp(h, -DEP, r); fp[k + 2] = Z1; }
-      thermoPts[i * 3] = clamp(x, X0, X1); thermoPts[i * 3 + 1] = -thermoD(U(x), P); thermoPts[i * 3 + 2] = Z1 + 0.012;
+      for (let j = 0; j <= FNY; j++) { const k = (j * (FNX + 1) + i) * 3; fp[k] = x; fp[k + 1] = sectionY(h, j / FNY * DEP); fp[k + 2] = Z1; }
+      const tx = clamp(x, X0, X1);
+      thermoPts[i * 3] = tx; thermoPts[i * 3 + 1] = atDepth(tx, thermoD(U(tx), P), P); thermoPts[i * 3 + 2] = Z1 + 0.012;
     }
     frontGeo.attributes.position.needsUpdate = true;
     thermoGeo.attributes.position.needsUpdate = true; thermoLine.computeLineDistances();
@@ -701,7 +723,7 @@
     if (key === colorKey) return; colorKey = key;
     const anom = S.sst === 'anom', P0 = params(0), pal = PAL[S.sst];
     waterU.uPal.value = pal.tex; waterU.uLo.value = pal.lo; waterU.uHi.value = pal.hi;
-    waterU.uStep.value = anom ? 0.5 : 1; waterU.uMain.value = anom ? 0.5 : 28;  // 距平模式加亮 +0.5℃（厄尔尼诺判定阈值）
+    waterU.uStep.value = anom ? 0.5 : 1; waterU.uMain.value = anom ? (P.s < 0 ? -0.5 : 0.5) : 28;  // 加亮示意等值线，判定事件仍需检查区域平均及持续时间。
     frontU.uStep.value = anom ? 1 : 2;
     const sv = surfGeo.attributes.val.array;
     for (let i = 0; i < surfN; i++) { const u = U(surfBase[i * 3]), z = surfBase[i * 3 + 2], a = anomAt(u, z, P); const carib = ss(5.0, 5.4, surfBase[i * 3]) * ss(-0.2, -0.6, z); sv[i] = anom ? a * (1 - carib) : lerp(sstNormal(u, z) + a, 27.6, carib); }
@@ -757,18 +779,37 @@
     }
     landPath.closePath();
   }
-  let globeKey = '';
-  function drawGlobe(P) {
-    const key = S.sst + P.s.toFixed(2);
-    if (key === globeKey) return; globeKey = key;
-    const fw = 512, fh = 256, fctx = fieldCanvas.getContext('2d'), img = fctx.createImageData(fw, fh), d = img.data, anom = S.sst === 'anom';
+  // 太平洋剖面和球面共用同一片海温场，区外逐渐过渡到全球示意场。
+  // 三种状态的场只在第一次切换到地球时计算，拖动时仅插值和查表。
+  const fw = fieldCanvas.width, fh = fieldCanvas.height, fctx = fieldCanvas.getContext('2d');
+  let globeKey = '', globeFields, img;
+  function initGlobeFields() {
+    const en = params(1), ln = params(-1);
+    globeFields = new Float32Array(fw * fh * 3);
+    img = fctx.createImageData(fw, fh);
     for (let j = 0; j < fh; j++) {
       const lat = 90 - (j + 0.5) / fh * 180;
       for (let i = 0; i < fw; i++) {
-        const lon = -180 + (i + 0.5) / fw * 360, L = lon < 0 ? lon + 360 : lon, a = gAnom(lat, L, P);
-        if (anom) sample(ANOM, a, cTmp); else sample(ABS, gSstBase(lat, L) + a, cTmp);
-        const k = (j * fw + i) * 4; d[k] = cTmp[0] * 255; d[k + 1] = cTmp[1] * 255; d[k + 2] = cTmp[2] * 255; d[k + 3] = 255;
+        const lon = -180 + (i + 0.5) / fw * 360, L = lon < 0 ? lon + 360 : lon;
+        const u = U(xOfLon(L)), z = -lat / LATK;
+        const w = winL(L, 120, 280, 6) * (1 - ss(12, 17, Math.abs(lat)));
+        const k = (j * fw + i) * 3;
+        globeFields[k] = lerp(gSstBase(lat, L), w ? sstNormal(u, z) : 0, w);
+        globeFields[k + 1] = lerp(gAnom(lat, L, en), w ? anomEN(u, z) : 0, w);
+        globeFields[k + 2] = lerp(gAnom(lat, L, ln), w ? anomLN(u, z) : 0, w);
       }
+    }
+  }
+  function drawGlobe(P) {
+    const key = S.sst + P.s.toFixed(3) + S.layers.labels;
+    if (key === globeKey) return; globeKey = key;
+    if (!globeFields) initGlobeFields();
+    const d = img.data, anom = S.sst === 'anom', pal = PAL[S.sst], rgb = pal.tex.image.data;
+    for (let i = 0, k = 0; i < d.length; i += 4, k += 3) {
+      const a = P.sp * globeFields[k + 1] + P.sn * globeFields[k + 2];
+      const v = anom ? a : globeFields[k] + a;
+      const offset = 4 * Math.round(255 * clamp((v - pal.lo) / (pal.hi - pal.lo), 0, 1));
+      d[i] = rgb[offset]; d[i + 1] = rgb[offset + 1]; d[i + 2] = rgb[offset + 2]; d[i + 3] = 255;
     }
     fctx.putImageData(img, 0, 0);
     const c = texCanvas.getContext('2d');
@@ -779,12 +820,13 @@
     for (let lo = -180; lo <= 180; lo += 30) { const x = (lo + 180) / 360 * 2048; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 1024); c.stroke(); }
     for (let la = -60; la <= 60; la += 30) { const y = (90 - la) / 180 * 1024; c.beginPath(); c.moveTo(0, y); c.lineTo(2048, y); c.stroke(); }
     c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 512); c.lineTo(2048, 512); c.stroke();
+    globeTex.needsUpdate = true;
+    if (!S.layers.labels) return;
     // Niño 3.4 区（5°N–5°S，170°W–120°W）
     const bx0 = (-170 + 180) / 360 * 2048, bx1 = (-120 + 180) / 360 * 2048, by0 = (90 - 5) / 180 * 1024, by1 = (90 + 5) / 180 * 1024;
     c.setLineDash([12, 8]); c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.strokeRect(bx0, by0, bx1 - bx0, by1 - by0); c.setLineDash([]);
     c.font = 'bold 26px "Microsoft YaHei", sans-serif'; c.fillStyle = '#fff'; c.textAlign = 'center';
     c.shadowColor = 'rgba(0,0,0,.8)'; c.shadowBlur = 6; c.fillText('Niño 3.4 区', (bx0 + bx1) / 2, by0 - 12); c.shadowBlur = 0;
-    globeTex.needsUpdate = true;
   }
   function globeLocal(lat, lon, r) {
     const p = lat * Math.PI / 180, l = lon * Math.PI / 180;
@@ -814,12 +856,12 @@
   addLabel('ocean', '东太平洋', () => sh(2.4, -1.3, 0.05), () => onBlock() && lab());
   [[100, '100°E'], [120, '120°E'], [150, '150°E'], [180, '180°'], [210, '150°W'], [240, '120°W'], [270, '90°W'], [300, '60°W']].forEach(([lon, t]) =>
     addLabel('lon', t, () => new THREE.Vector3(xOfLon(lon), -DEP - 0.14, Z1), () => onBlock() && lab()));
-  [[-10 / LATK * -1 * -1, '10°N'], [0, '赤道'], [10 / LATK, '10°S']].forEach(([z, t], k) => addLabel('lon', t, () => sh(-4.85, k === 0 ? -10 / LATK : z, 0.04), () => onBlock() && lab()));
+  [[-10 / LATK, '10°N'], [0, '赤道'], [10 / LATK, '10°S']].forEach(([z, t]) => addLabel('lon', t, () => sh(-4.85, z, 0.04), () => onBlock() && lab()));
   addLabel('lon', '前侧剖面：表示赤道附近海水温度的垂直分布（深度放大示意）', () => new THREE.Vector3(-2.2, -DEP - 0.4, Z1), () => onBlock() && lab());
   // 关键要素
   const hlOn = (k) => ALPHA[k] > 0.5;
-  addLabel('key', '🔥 西太平洋暖池', () => sh(-3.5, 0.15, 0.08), () => onBlock() && lab() && S.p.sp < 0.55 && (hlOn('current') || isFocus('warm')));
-  addLabel('key', '➜ 暖水东移', () => sh(0.6, 0.35, 0.08), () => onBlock() && lab() && S.p.sp > 0.35 && hlOn('current'));
+  addLabel('key', '西太平洋暖池', () => sh(-3.5, 0.15, 0.08), () => onBlock() && lab() && S.p.sp < 0.55 && (hlOn('current') || isFocus('warm')), { brief: '西部暖池' });
+  addLabel('key', '暖水东移 ➜', () => sh(0.6, 0.35, 0.08), () => onBlock() && lab() && surfaceFlow(S.p, 0) > 0 && hlOn('current'), { priority: 5 });
   addLabel('key', '海平面偏高', () => sh(-4.4, Z1, 0.18), () => onBlock() && lab() && S.p.tilt > 0.12 && (isFocus('warm') || isFocus('thermo') || S.step === 1));
   addLabel('key', '⬆ 冷水上涌', () => new THREE.Vector3(4.1, -1.0, Z1 + 0.02), () => onBlock() && lab() && hlOn('upwell') && S.p.up > 0.45, { color: '#7fe8ff' });
   addLabel('key', '上升流减弱', () => new THREE.Vector3(4.1, -1.0, Z1 + 0.02), () => onBlock() && lab() && hlOn('upwell') && S.p.up <= 0.45, { color: '#ffb38f' });
@@ -839,27 +881,27 @@
     }
     return isoPos[level];
   }
-  const isoTxt = (L, anom) => anom ? `${L > 0 ? '+' : ''}${L}℃${L === 0.5 ? '（判定阈值）' : ''}` : `${L}℃${L === 28 ? ' · 暖池边界' : ''}`;
+  const isoTxt = (L, anom) => anom ? `${L > 0 ? '+' : ''}${L}℃` : `${L}℃${L === 28 ? ' · 暖池边界' : ''}`;
   [22, 24, 26, 28].forEach((L) => addLabel('iso' + (L === 28 ? ' main' : ''), isoTxt(L, false), () => { const p = isoAt(L); return sh(p.x, p.z, 0.03); },
     () => onBlock() && lab() && S.sst === 'abs' && !!isoAt(L)));
-  [-1.5, -1, -0.5, 0.5, 1, 2, 3].forEach((L) => addLabel('iso' + (L === 0.5 ? ' main' : ''), isoTxt(L, true), () => { const p = isoAt(L); return sh(p.x, p.z, 0.03); },
+  [-1.5, -1, -0.5, 0.5, 1, 2, 3].forEach((L) => addLabel('iso' + (Math.abs(L) === 0.5 ? ' main' : ''), isoTxt(L, true), () => { const p = isoAt(L); return sh(p.x, p.z, 0.03); },
     () => onBlock() && lab() && S.sst === 'anom' && !!isoAt(L)));
-  addLabel('iso nino', 'Niño3.4 区', () => sh(xOfLon(190) + 0.05, -5 / LATK, 0.05), () => onBlock() && lab() && (S.sst === 'anom' || S.step === 4));
-  addLabel('key', '温跃层', () => new THREE.Vector3(-2.6, -thermoD(U(-2.6), S.p) + 0.12, Z1 + 0.02), () => onBlock() && lab() && hlOn('thermo'));
+  addLabel('iso nino', 'Niño3.4 区', () => sh(xOfLon(215), -5 / LATK, 0.05), () => onBlock() && lab() && (S.sst === 'anom' || S.step === 4), { priority: 4 });
+  addLabel('key', '温跃层', () => new THREE.Vector3(-2.6, atDepth(-2.6, thermoD(U(-2.6), S.p), S.p) + 0.12, Z1 + 0.02), () => onBlock() && lab() && hlOn('thermo'));
   addLabel('key', '暖水层', () => new THREE.Vector3(-3.9, -0.4, Z1 + 0.02), () => onBlock() && lab() && hlOn('thermo') && (isFocus('thermo') || S.step >= 0), { color: '#ffd9a0' });
   addLabel('key', '冷水层', () => new THREE.Vector3(-1.0, -1.85, Z1 + 0.02), () => onBlock() && lab() && hlOn('thermo') && (isFocus('thermo') || S.step >= 0), { color: '#9fd0ff' });
   addLabel('key', '东北信风', () => sh(1.45, -1.05, 0.32), () => onBlock() && lab() && hlOn('trade') && S.p.tw > 0.45, { color: '#ffd43b' });
   addLabel('key', '东南信风', () => sh(1.45, 1.05, 0.32), () => onBlock() && lab() && hlOn('trade') && S.p.tw > 0.45, { color: '#ffd43b' });
   addLabel('key', '信风减弱', () => sh(1.45, 1.05, 0.32), () => onBlock() && lab() && hlOn('trade') && S.p.tw <= 0.45, { color: '#ffd43b' });
   addLabel('key', '西风异常', () => sh(-2.6, 0, 0.32), () => onBlock() && lab() && hlOn('trade') && S.p.sp > 0.4, { color: '#ff9a6b' });
-  addLabel('key', '沃克环流', () => new THREE.Vector3((S.p.xr + 4.5) / 2, WY1 + 0.22, WZ), () => onBlock() && lab() && hlOn('walker') && S.p.sp < 0.6, { color: '#cfe8ff' });
-  addLabel('key', '沃克环流减弱、上升区东移', () => new THREE.Vector3((S.p.xr - 4.6) / 2, WY1 + 0.25, WZ), () => onBlock() && lab() && hlOn('walker') && S.p.sp >= 0.6, { color: '#cfe8ff' });
-  addLabel('key', '🌧 上升冷却 · 成云致雨', () => new THREE.Vector3(clamp(S.p.xr, -4.6, 4) + 1.55, 2.75, WZ), () => onBlock() && lab() && (hlOn('walker') || hlOn('weather')), { color: '#9fd0ff' });
-  addLabel('key', '☀ 下沉增温 · 干燥少雨', () => new THREE.Vector3(4.5, 1.25, WZ), () => onBlock() && lab() && hlOn('walker') && S.p.sp < 0.5, { color: '#ffb38f' });
+  addLabel('key', '沃克环流', () => new THREE.Vector3((S.p.xr + 4.5) / 2, WY1 + 0.22, WZ), () => onBlock() && lab() && hlOn('walker') && S.p.sp < 0.6, { color: '#cfe8ff', priority: 4 });
+  addLabel('key', '沃克环流减弱、上升区东移', () => new THREE.Vector3((S.p.xr - 4.6) / 2, WY1 + 0.25, WZ), () => onBlock() && lab() && hlOn('walker') && S.p.sp >= 0.6, { color: '#cfe8ff', brief: '上升区东移', priority: 4 });
+  addLabel('key', '🌧 上升冷却 · 成云致雨', () => new THREE.Vector3(clamp(S.p.xr, -4.6, 4) + 1.55, 2.75, WZ), () => onBlock() && lab() && (hlOn('walker') || hlOn('weather')), { color: '#9fd0ff', brief: '上升多雨' });
+  addLabel('key', '☀ 下沉增温 · 干燥少雨', () => new THREE.Vector3(4.5, 1.25, WZ), () => onBlock() && lab() && hlOn('walker') && S.p.sp < 0.5, { color: '#ffb38f', brief: '下沉少雨' });
   addLabel('key', '🌧 秘鲁沿岸暴雨', () => new THREE.Vector3(4.6, 2.75, WZ), () => onBlock() && lab() && hlOn('weather') && S.p.sp > 0.55, { color: '#9fd0ff' });
-  addLabel('key', '☀ 下沉增温 · 干旱', () => new THREE.Vector3(-4.6, 1.25, WZ), () => onBlock() && lab() && hlOn('walker') && S.p.sp > 0.55, { color: '#ffb38f' });
+  addLabel('key', '☀ 下沉增温 · 干旱', () => new THREE.Vector3(-4.6, 1.25, WZ), () => onBlock() && lab() && hlOn('walker') && S.p.sp > 0.55, { color: '#ffb38f', brief: '下沉少雨' });
   addLabel('key', '🐟 秘鲁渔场', () => sh(4.15, 0.95, 0.42), () => onBlock() && lab() && hlOn('fish'), { color: '#7fe8ff' });
-  addLabel('key', '鱼群减少 · 海鸟饿死', () => sh(3.6, 1.35, 0.22), () => onBlock() && lab() && hlOn('fish') && S.p.sp > 0.55, { color: '#ffb38f' });
+  addLabel('key', '鱼群减少 · 海鸟觅食困难', () => sh(3.6, 1.35, 0.22), () => onBlock() && lab() && hlOn('fish') && S.p.sp > 0.55, { color: '#ffb38f' });
   // 鱼群（秘鲁鳀，3D 模型）与海鸟 —— 鱼的多少随上升流强弱变化
   const fishGeo = (() => {
     const body = new THREE.SphereGeometry(0.5, 16, 10), bp = body.attributes.position;
@@ -969,8 +1011,8 @@
   }
   // 南方涛动
   const presHTML = (name, high) => `<b style="background:${high ? '#3d8bff' : '#ff6b4a'}">${high ? 'H' : 'L'}</b>${name} · ${high ? '气压偏高' : '气压偏低'}`;
-  addLabel('pres', () => presHTML('达尔文', S.s > 0.25), geoAt(131, -11.8, 0.3), () => onBlock() && ALPHA.so > 0.5);
-  addLabel('pres', () => presHTML('塔希提', S.s <= 0.25), () => sh(0.66, 1.45, 0.25), () => onBlock() && ALPHA.so > 0.5);
+  addLabel('pres', () => presHTML('达尔文', stateClass(S.s) === 'en'), geoAt(131, -11.8, 0.3), () => onBlock() && lab() && hlOn('so'));
+  addLabel('pres', () => presHTML('塔希提（图外）', stateClass(S.s) !== 'en'), () => sh(xOfLon(210.5), Z1, 0.25), () => onBlock() && lab() && hlOn('so'));
   // 全球影响
   const tmpV = new THREE.Vector3(), camDir = new THREE.Vector3();
   for (const im of G.IMPACTS) {
@@ -978,54 +1020,67 @@
     im.L = addLabel('imp ' + im.k, `${im.ic} <b>${im.name}</b><small>${im.t}</small>`,
       () => globe.localToWorld(local.clone()),
       () => {
-        if (S.view !== 'globe' || (im.sign > 0 ? S.s < 0.3 : S.s > -0.3)) return false;
+        if (S.view !== 'globe' || !lab() || stateClass(S.s) !== (im.sign > 0 ? 'en' : 'ln')) return false;
         globe.localToWorld(tmpV.copy(local)); camDir.copy(camera.position).sub(tmpV).normalize();
         return tmpV.normalize().dot(camDir) > 0.25;
       });
   }
-  addLabel('key', '海表温度距平最显著的海区', () => globe.localToWorld(globeLocal(-16, -128, GR * 1.01)), () => S.view === 'globe' && S.sst === 'anom' && Math.abs(S.s) > 0.3 && lab());
-  addLabel('state', () => S.s > 0.3 ? '厄尔尼诺年的全球影响' : S.s < -0.3 ? '拉尼娜年的全球影响' : '正常年份（拖动下方滑块查看影响）',
-    () => new THREE.Vector3(0, GR + 0.55, 0), () => S.view === 'globe', { style: () => S.s > 0.3 ? 'background:rgba(194,64,31,.85)' : S.s < -0.3 ? 'background:rgba(31,99,201,.85)' : 'background:rgba(44,122,107,.85)' });
+  const globeTitles = { en: '厄尔尼诺 · 可能影响', ln: '拉尼娜 · 可能影响', nm: '正常年份 · 拖动滑块对比' };
+  const globeStyles = { en: 'background:rgba(194,64,31,.85)', ln: 'background:rgba(31,99,201,.85)', nm: 'background:rgba(44,122,107,.85)' };
+  addLabel('state', () => globeTitles[stateClass(S.s)], () => new THREE.Vector3(0, GR + 0.55, 0),
+    () => S.view === 'globe' && lab(), { style: () => globeStyles[stateClass(S.s)] });
 
   const projV = new THREE.Vector3();
-  // 标注防重叠：按优先级依次摆放，与已摆放的标注相交时上下错开（平滑过渡，避免跳动）
-  const DECL = { key: 3, pres: 3, imp: 2.6, main: 2.5, geo: 2, iso: 1.5, ocean: 1 };
-  const prio = (L) => { const c = L.el.classList; let p = 0; for (const k in DECL) if (c.contains(k)) p = Math.max(p, DECL[k]); return p; };
+  // 优先显示讲解对象。标注不得遮住图例、步骤框和控制条，空间不够时先舍去次要地名。
+  const DECL = { state: 6, pres: 5, key: 3, imp: 3, main: 2.5, geo: 2, iso: 1.5, ocean: 1, lon: 0.5 };
+  const obstacles = [$('#legend'), $('#statebar'), $('#stepper'), $('#penbar')];
   const placed = [];
   function updateLabels() {
     const w = stage.clientWidth, h = stage.clientHeight, todo = [];
+    const compact = w < 580 || h < 360, limited = w < 860 || h < 450;
+    const budget = compact ? (S.view === 'globe' ? 5 : 7) : limited ? 14 : 30;
+    placed.length = 0;
+    const sr = stage.getBoundingClientRect();
+    for (const box of obstacles) {
+      if (box.id === 'legend' && S.step >= 0) continue;
+      const r = box.getBoundingClientRect();
+      if (r.width && r.height) placed.push({ x: r.x - sr.x + r.width / 2, y: r.y - sr.y + r.height / 2, hw: r.width / 2, hh: r.height / 2 });
+    }
     for (const L of labels) {
-      const vis = L.visFn();
-      if (typeof L.html === 'function') { const s = L.html(); if (s !== L.last) { L.el.innerHTML = s; L.last = s; L.wh = null; } }
+      if (L.pr === undefined) {
+        L.pr = L.opts.priority || Math.max(...Array.from(L.el.classList, (k) => DECL[k] || 0));
+      }
+      if (!L.visFn() || (compact && L.pr < 3) || (limited && L.pr < 1)) {
+        L.el.classList.add('hide'); L.oy = 0; continue;
+      }
+      if (typeof L.html === 'function' || L.opts.brief) {
+        const s = typeof L.html === 'function' ? L.html() : (limited ? L.opts.brief : L.html);
+        if (s !== L.last) { L.el.innerHTML = s; L.last = s; L.wh = null; }
+      }
       if (L.opts.style) { const st = L.opts.style(); if (st !== L.lastStyle) { L.el.style.cssText += ';' + st; L.lastStyle = st; } }
       if (L.opts.color && !L.colored) { L.el.style.color = L.opts.color; L.colored = true; }
-      if (!vis) { if (!L.el.classList.contains('hide')) L.el.classList.add('hide'); L.oy = 0; continue; }
       projV.copy(L.posFn()).project(camera);
-      if (projV.z > 1 || projV.z < -1) { L.el.classList.add('hide'); continue; }
+      if (Math.abs(projV.z) > 1 || Math.abs(projV.x) > 1 || Math.abs(projV.y) > 1) { L.el.classList.add('hide'); continue; }
       L.sx = (projV.x + 1) / 2 * w; L.sy = (1 - projV.y) / 2 * h;
-      if (L.pr === undefined) L.pr = prio(L);
       todo.push(L);
     }
     todo.sort((a, b) => b.pr - a.pr);
-    placed.length = 0;
     const hit = (x, y, hw, hh) => placed.some((r) => Math.abs(r.x - x) < r.hw + hw && Math.abs(r.y - y) < r.hh + hh);
+    let count = 0;
     for (const L of todo) {
-      let ty = 0;
-      if (L.pr > 0) {
-        if (!L.wh) L.wh = [L.el.offsetWidth / 2 + 3, L.el.offsetHeight / 2 + 2];
-        const [hw, hh] = L.wh, st = hh * 2 + 1;
-        const tries = [0, -st, st, -2 * st, 2 * st, -3 * st];
-        ty = tries.find((d) => !hit(L.sx, L.sy + d, hw, hh));
-        if (ty === undefined) ty = 0;
-        L.oy = (L.oy || 0) + (ty - (L.oy || 0)) * 0.25;
-        placed.push({ x: L.sx, y: L.sy + ty, hw, hh });
-      } else L.oy = 0;
-      L.el.style.transform = `translate(${L.sx.toFixed(1)}px,${(L.sy + L.oy).toFixed(1)}px) translate(-50%,-50%)`;
+      if (count >= budget) { L.el.classList.add('hide'); continue; }
+      if (!L.wh) L.wh = [L.el.offsetWidth / 2 + 3, L.el.offsetHeight / 2 + 2];
+      const [hw, hh] = L.wh, st = hh * 2 + 1;
+      const x = clamp(L.sx, hw, w - hw);
+      const tries = L.pr >= 3 ? [0, -st, st, -2 * st, 2 * st] : [0];
+      const ty = tries.find((d) => L.sy + d > hh && L.sy + d < h - hh && !hit(x, L.sy + d, hw, hh));
+      if (ty === undefined || hw * 2 > w || (L.pr < 3 && Math.abs(x - L.sx) > 8)) { L.el.classList.add('hide'); continue; }
+      L.oy = L.el.classList.contains('hide') ? ty : (L.oy || 0) + (ty - (L.oy || 0)) * 0.3;
+      placed.push({ x, y: L.sy + ty, hw, hh }); count++;
+      L.el.style.transform = `translate(${x.toFixed(1)}px,${(L.sy + L.oy).toFixed(1)}px) translate(-50%,-50%)`;
       L.el.classList.remove('hide');
-      if (L.opts.fade) L.el.style.opacity = L.opts.fade().toFixed(2);
     }
   }
-
   // ------------------------------------------------------------------ 图层透明度（单独演示 / 形成过程时突出相关图层）
   const isFocus = (id) => S.focus === id;
   function layerTarget(k) {
@@ -1053,7 +1108,11 @@
     so: { pos: [0.6, 3.9, 12.6], tgt: [0, 0.3, 0] },
     globe: { pos: [0, 1.4, 7.6], tgt: [0, 0, 0] },
   };
-  const fitScale = () => { const a = camera.aspect; return clamp(1.62 / a, 1, 2.3); };
+  // 手机竖屏按可用宽度退后，横屏按扣去底栏后的高度取景。地球与长条剖面分别适配。
+  let usableScale = 1;
+  const fitScale = () => S.view === 'globe'
+    ? Math.max(1.16 * usableScale, 0.98 / camera.aspect)
+    : Math.max(usableScale, 1.66 / camera.aspect + 0.16);
   function pose(key) {
     const p = POSES[key] || POSES.def, f = fitScale(), tgt = new THREE.Vector3(...p.tgt);
     return { pos: new THREE.Vector3(...p.pos).sub(tgt).multiplyScalar(f).add(tgt), tgt };
@@ -1061,8 +1120,8 @@
   let camTween = null;
   function tweenCam(p, dur = 1.1) { camTween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: p.pos, t1: p.tgt, t: 0, dur }; }
   function applyControlLimits() {
-    if (S.view === 'block') { controls.minAzimuthAngle = -1.2; controls.maxAzimuthAngle = 1.2; controls.maxPolarAngle = 1.62; controls.minDistance = 4; controls.maxDistance = 26; }
-    else { controls.minAzimuthAngle = -Infinity; controls.maxAzimuthAngle = Infinity; controls.maxPolarAngle = Math.PI; controls.minDistance = 3.2; controls.maxDistance = 16; }
+    if (S.view === 'block') { controls.minAzimuthAngle = -1.2; controls.maxAzimuthAngle = 1.2; controls.maxPolarAngle = 1.62; controls.minDistance = 4; controls.maxDistance = Math.max(26, 18 * fitScale()); }
+    else { controls.minAzimuthAngle = -Infinity; controls.maxAzimuthAngle = Infinity; controls.maxPolarAngle = Math.PI; controls.minDistance = 3.2; controls.maxDistance = Math.max(16, 11 * fitScale()); }
   }
 
   // ------------------------------------------------------------------ 视图切换
@@ -1070,6 +1129,8 @@
   function setView(v, camKey) {
     if (S.view !== v) { S.view = v; globeIn = 0; }
     block.visible = v === 'block'; globe.visible = v === 'globe';
+    $('#lgSym').hidden = v === 'globe';
+    $('#lgSym').style.display = v === 'globe' ? 'none' : '';
     applyControlLimits();
     document.querySelectorAll('#segView button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
     tweenCam(pose(camKey || (v === 'globe' ? 'globe' : (S.focus || 'def'))));
@@ -1079,41 +1140,68 @@
   // ------------------------------------------------------------------ 状态控制
   const slider = $('#stateSlider');
   function setStateTarget(v, instant) { S.sTarget = clamp(v, -1, 1); if (instant) S.s = S.sTarget; }
-  function stateClass(s) { const i = nino34(params(s)); return i >= 0.5 ? 'en' : i <= -0.5 ? 'ln' : 'nm'; }
+  // 滑块展示的是空间分布示意。用区均距平选教学情景，真实事件还需持续观测。
+  function stateClass(s) {
+    const i = s >= 0 ? s * meanEN : -s * meanLN;
+    const displayed = Number(i.toFixed(2));
+    return displayed >= 0.5 ? 'en' : displayed <= -0.5 ? 'ln' : 'nm';
+  }
+  const stateButtons = document.querySelectorAll('#segState button');
+  const stateNames = { en: '厄尔尼诺', ln: '拉尼娜', nm: '正常年份' };
+  const stateCodes = { en: 1, ln: -1, nm: 0 };
   function updateReadout() {
-    const s = S.s, P = S.p, idx = nino34(P);
-    const cls = idx >= 0.5 ? 'en' : idx <= -0.5 ? 'ln' : 'nm';
-    const sb = document.getElementById('statebar'); if (sb.dataset.st !== cls) sb.dataset.st = cls;
-    const name = { en: '厄尔尼诺', ln: '拉尼娜', nm: '正常（中性）' }[cls];
-    const CH = {
-      nm: ['💨 信风较强', '🌊 暖水堆积在西太平洋', '⬆ 秘鲁沿岸冷水上涌', '🌧 西边多雨 · ☀ 东边干燥'],
-      en: ['💨 信风减弱', '🌊 暖水向东回流', '⬇ 上升流减弱、渔业减产', '🌧 秘鲁沿岸暴雨 · ☀ 印尼澳大利亚干旱'],
-      ln: ['💨 信风增强', '🌊 暖水更多堆积在西边', '⬆ 上升流增强', '🌧 西边洪涝 · ☀ 东边更干'],
-    }[cls];
-    const key = cls + idx.toFixed(1);
+    const P = S.p, idx = nino34(P), cls = stateClass(S.s);
+    const east = surfaceFlow(P, 0) > 0;
+    const key = cls + idx.toFixed(2) + east;
     if (key !== updateReadout.k) {
       updateReadout.k = key;
-      $('#stateReadout').innerHTML = `<div class="chain ${cls}">${CH.map((c) => `<span>${c}</span>`).join('<i>→</i>')}</div>` +
-        `<div class="idx">Niño3.4 区海温距平 ≈ <b>${idx >= 0 ? '+' : ''}${idx.toFixed(1)}℃</b> → <span class="${cls}">${name}</span><small>（≥ +0.5℃ 为厄尔尼诺，≤ −0.5℃ 为拉尼娜；模型数值为示意）</small></div>`;
+      $('#statebar').dataset.st = cls;
+      const chain = {
+        nm: ['信风较强', '暖水向西堆积', '秘鲁沿岸冷水上涌', '西雨东干'],
+        en: ['信风减弱', east ? '暖水向东回流' : '暖水西流减弱', '上升流减弱', '东部多雨风险上升'],
+        ln: ['信风增强', '暖水向西堆积', '上升流增强', '西部多雨风险上升'],
+      }[cls];
+      $('#stateReadout').innerHTML = `<div class="chain ${cls}">${chain.map((c) => `<span>${c}</span>`).join('<i>→</i>')}</div>` +
+        `<div class="idx">Niño3.4 区距平 ≈ <b>${idx > 0 ? '+' : ''}${idx.toFixed(2)}℃</b> · <span class="${cls}">${stateNames[cls]}示意</span><small> 单幅图不能判定事件</small></div>`;
+      stateButtons.forEach((b) => {
+        const active = +b.dataset.s === stateCodes[cls];
+        b.classList.toggle('on', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
     }
-    document.querySelectorAll('#segState button').forEach((b) => b.classList.toggle('on', Math.abs(+b.dataset.s - s) < 0.04));
-    if (!S.sDragging) slider.value = s;
+    if (!S.sDragging) slider.value = S.s;
   }
-  slider.addEventListener('input', () => { S.sDragging = true; stopCycle(); S.s = S.sTarget = +slider.value; });
+  function manualState(s, dragging = false) {
+    if (S.step >= 0) closeSteps();
+    stopCycle();
+    S.sDragging = dragging;
+    setStateTarget(s, dragging);
+  }
+  slider.addEventListener('input', () => manualState(+slider.value, true));
   slider.addEventListener('change', () => { S.sDragging = false; });
-  document.querySelectorAll('#segState button').forEach((b) => b.onclick = () => { stopCycle(); setStateTarget(+b.dataset.s); });
+  slider.addEventListener('pointercancel', () => { S.sDragging = false; });
+  stateButtons.forEach((b) => b.onclick = () => manualState(+b.dataset.s));
   // 自动循环：正常 → 厄尔尼诺 → 正常 → 拉尼娜 → …
-  const CYC = [1, 0, -1, 0];
-  function stopCycle() { S.cycle = null; $('#cyclePlay').textContent = '▶'; }
+  const CYC = [0, 1, 0, -1];
+  function stopCycle() {
+    if (S.cycle) S.sTarget = S.s;
+    S.cycle = null;
+    $('#cyclePlay').textContent = '▶';
+    $('#cyclePlay').setAttribute('aria-pressed', 'false');
+  }
   $('#cyclePlay').onclick = () => {
     if (S.cycle) { stopCycle(); return; }
-    let i = CYC.findIndex((v) => Math.abs(v - S.s) < 0.05); i = i < 0 ? 0 : (i + 1) % CYC.length;
-    S.cycle = { i, hold: 0 }; setStateTarget(CYC[i]); $('#cyclePlay').textContent = '❚❚';
+    if (S.step >= 0) closeSteps();
+    const i = S.s > 0.05 ? 2 : S.s < -0.05 ? 0 : 1;
+    S.sDragging = false;
+    S.cycle = { i, hold: 0 }; setStateTarget(CYC[i]);
+    $('#cyclePlay').textContent = '❚❚';
+    $('#cyclePlay').setAttribute('aria-pressed', 'true');
   };
-
   // ------------------------------------------------------------------ 单独演示
   function setFocus(id, keepCam) {
     S.focus = id || null; S.hl = null;
+    syncToggles();
     document.querySelectorAll('#listFocus button').forEach((b) => b.classList.toggle('on', b.dataset.id === S.focus));
     if (S.focus && S.view !== 'block') setView('block', S.focus);
     else if (!keepCam && S.view === 'block') tweenCam(pose(S.focus || 'def'));
@@ -1125,15 +1213,15 @@
     b.onclick = () => { if (S.step >= 0) closeSteps(); setFocus(S.focus === f.id ? null : f.id); };
     $('#listFocus').appendChild(b);
   });
-  $('#btnClearFocus').onclick = () => setFocus(null);
+  $('#btnClearFocus').onclick = () => { if (S.step >= 0) closeSteps(); setFocus(null); };
 
   // ------------------------------------------------------------------ 讲解面板
   const info = $('#infoPanel');
   let infoKey = '';
   function renderInfo(force) {
-    const key = (S.focus || '') + '|' + stateClass(S.s) + '|' + S.view;
+    const c = stateClass(S.s), onset = c === 'en' && surfaceFlow(params(S.s), 0) <= 0;
+    const key = (S.focus || '') + '|' + c + '|' + S.view + '|' + onset;
     if (!force && key === infoKey) return; infoKey = key;
-    const c = stateClass(S.s);
     let h = '<div class="info">';
     if (S.focus) {
       const f = FBY[S.focus];
@@ -1144,18 +1232,20 @@
     } else {
       const T = {
         nm: ['正常年份', '#40b39b', ['信风较强', '西暖东冷', '西太平洋多雨'], '正常年份，<b>信风</b>把赤道太平洋表层暖水吹向西边：西太平洋形成<b>暖池</b>、多雨；东太平洋（秘鲁沿岸）<b>冷水上涌</b>，干燥少雨、渔业丰富。'],
-        en: ['厄尔尼诺', '#ff8a3d', ['信风减弱', '东太平洋异常增温', '全球气候异常'], '<b>厄尔尼诺</b>（西班牙语"圣婴"）：信风减弱，暖水东移，赤道中东太平洋海温<b>异常升高</b>。上升流减弱，沃克环流减弱东移，引发全球气候异常。'],
+        en: ['厄尔尼诺', '#ff8a3d', ['信风减弱', '中东太平洋增温', '上升区东移'], onset
+          ? '信风减弱，表层暖水向西流动的速度下降，赤道中东太平洋海温偏高。继续向右拖动，观察赤道附近何时出现向东的回流。'
+          : '<b>厄尔尼诺</b>（西班牙语“圣婴”）期间，信风减弱，暖水东移，赤道中东太平洋海温<b>异常升高</b>。上升流减弱，沃克环流减弱、上升区东移，可能影响全球多地气候。'],
         ln: ['拉尼娜', '#4dabf7', ['信风增强', '东太平洋异常降温', '与厄尔尼诺相反'], '<b>拉尼娜</b>（"圣女"）：信风增强，赤道中东太平洋海温<b>异常降低</b>，上升流更强，沃克环流增强，与厄尔尼诺相反。'],
       }[c];
       h += `<h2><i style="background:${T[1]}"></i>${T[0]}</h2><div class="badges">${T[2].map((b) => `<span>${b}</span>`).join('')}</div>`;
       h += `<div class="intro">${T[3]}</div>`;
-      if (S.view === 'globe') h += '<div class="card"><h4>🌐 全球影响</h4><p>地球上的标签显示当前状态下各地的气候异常；把海温显示切到"海温距平"，可以看到异常增温（红）/降温（蓝）的海区。</p></div>';
-      h += '<div class="card"><h4>三种状态对比</h4><table class="cmp"><tr><th></th><th>正常</th><th>厄尔尼诺</th><th>拉尼娜</th></tr>';
+      if (S.view === 'globe') h += '<div class="card"><h4>🌐 全球影响</h4><p>标签展示各地可能出现的变化，具体影响会随季节和事件而变化。选择“海温距平”，可观察偏暖（红）和偏冷（蓝）的海区。</p></div>';
+      h += '<div class="card"><h4>三种状态对比</h4><p>以下为常见情况，实际影响因地区、季节和事件而异。</p><table class="cmp"><tr><th></th><th>正常</th><th>厄尔尼诺</th><th>拉尼娜</th></tr>';
       for (const r of G.COMPARE) h += `<tr><td>${r[0]}</td><td>${r[1]}</td><td class="en">${r[2]}</td><td class="ln">${r[3]}</td></tr>`;
       h += '</table></div>';
       h += `<div class="card"><h4>对我国的影响</h4><div class="china"><div><b style="color:#ffb38f">${G.CHINA.en[0]}</b>${G.CHINA.en[1]}</div><div><b style="color:#9fd0ff">${G.CHINA.ln[0]}</b>${G.CHINA.ln[1]}</div></div></div>`;
-      h += '<div class="card"><h4>怎样判定</h4><p>监测 <b>Niño3.4 区</b>（5°N–5°S，170°W–120°W）的海表温度距平：3 个月滑动平均 <b>≥ +0.5℃</b> 并持续至少 5 个月为厄尔尼诺事件，<b>≤ −0.5℃</b> 为拉尼娜事件。一般 2～7 年发生一次，常持续 9～12 个月。</p></div>';
-      h += `<div class="card live"><h4>${G.LIVE.title}</h4>${G.LIVE.paras.map((p) => `<p>${p}</p>`).join('')}<div class="src">数据截至 2026 年 12 月上旬 · 来源：${G.LIVE.src.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('、')}</div><a class="livebtn" href="${G.LIVE.liveUrl}" target="_blank" rel="noopener" title="${G.LIVE.liveTip}">🌐 查看实时海温</a><div class="src">${G.LIVE.liveTip}。</div></div>`;
+      h += '<div class="card"><h4>怎样判定一次事件？</h4><p>先算出 <b>Niño3.4 区</b>（5°N–5°S，170°W–120°W）的平均海表温度与常年同期的差值。按我国 <a href="https://std.samr.gov.cn/gfs/search/gfsDetailed?id=995B6B3BFBABE80EE05397BE0A0AFB6A" target="_blank" rel="noopener">GB/T 33666—2017</a>，指数的 <b>3 个月滑动平均</b>连续至少 <b>5 个月</b>达到 +0.5℃ 或以上，判定为厄尔尼诺事件。连续至少 5 个月达到 −0.5℃ 或以下，判定为拉尼娜事件。</p><p>滑块只演示不同强度下的空间分布，没有时间序列。</p></div>';
+      h += `<div class="card live"><h4>${G.LIVE.title}</h4>${G.LIVE.paras.map((p) => `<p>${p}</p>`).join('')}<div class="src">来源　${G.LIVE.src.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('、')}</div><a class="livebtn" href="${G.LIVE.liveUrl}" target="_blank" rel="noopener" title="${G.LIVE.liveTip}">🌐 查看实时海温</a><div class="src">${G.LIVE.liveTip}。</div></div>`;
     }
     h += '</div>';
     info.innerHTML = h;
@@ -1167,7 +1257,7 @@
   function applyStep(i) {
     const st = G.STEPS[i]; S.step = i;
     stopCycle(); S.focus = null; document.querySelectorAll('#listFocus button').forEach((b) => b.classList.remove('on'));
-    S.hl = st.hl; setStateTarget(st.s);
+    S.hl = st.hl; S.sDragging = false; setStateTarget(st.s); syncToggles();
     $('#stepTitle').textContent = st.title; $('#stepText').innerHTML = st.text;
     $('#stepDots').querySelectorAll('span').forEach((d, k) => d.classList.toggle('on', k === i));
     $('#stepPrev').disabled = i === 0; $('#stepNext').textContent = i === G.STEPS.length - 1 ? '完成 ✓' : '下一步 ›';
@@ -1175,7 +1265,7 @@
     renderInfo(true);
   }
   function openSteps() { $('#stepper').classList.remove('hidden'); applyStep(0); }
-  function closeSteps() { S.step = -1; S.hl = null; $('#stepper').classList.add('hidden'); renderInfo(true); }
+  function closeSteps() { S.step = -1; S.hl = null; $('#stepper').classList.add('hidden'); syncToggles(); renderInfo(true); }
   G.STEPS.forEach((s, i) => { const d = document.createElement('span'); d.title = s.title; d.onclick = () => applyStep(i); $('#stepDots').appendChild(d); });
   $('#btnSteps').onclick = () => { setFocus(null, true); openSteps(); };
   $('#stepPrev').onclick = () => { if (S.step > 0) applyStep(S.step - 1); };
@@ -1201,8 +1291,11 @@
     head.addEventListener('pointerup', end); head.addEventListener('pointercancel', end);
     head.addEventListener('dblclick', (e) => { if (e.target.closest('button')) return; box.style.left = box.style.top = box.style.transform = ''; applySize(1, null); });
     new ResizeObserver(() => { if (box.style.transform === 'none') place(box.offsetLeft, box.offsetTop); }).observe(stage);
-    let sz = clamp(+(localStorage.getItem('enStepZoom') || 1), 0.6, 2.2);
-    let wPx = +(localStorage.getItem('enStepWidth') || 0) || null;
+    let sz = 1, wPx = null;
+    try {
+      sz = clamp(+localStorage.getItem('enStepZoom') || 1, 0.6, 2.2);
+      wPx = +localStorage.getItem('enStepWidth') || null;
+    } catch (e) { /* 禁止本地存储时使用默认讲解框 */ }
     const applySize = (z, w) => {
       sz = clamp(z, 0.6, 2.2); box.style.setProperty('--sz', sz);
       wPx = w ? clamp(w, 260, stage.clientWidth - 8) : null;
@@ -1236,64 +1329,62 @@
   })();
 
   // ------------------------------------------------------------------ 其他 UI
-  function syncToggles() { document.querySelectorAll('#toggles input').forEach((i) => i.checked = !!S.layers[i.dataset.l]); }
-  document.querySelectorAll('#toggles input').forEach((i) => i.onchange = () => { S.layers[i.dataset.l] = i.checked; });
+  function syncToggles() {
+    document.querySelectorAll('#toggles input').forEach((i) => {
+      const a = layerTarget(i.dataset.l);
+      i.checked = a > 0.5;
+      i.indeterminate = a > 0 && !i.checked;
+    });
+  }
+  document.querySelectorAll('#toggles input').forEach((i) => i.onchange = () => {
+    const k = i.dataset.l, checked = i.checked;
+    if (k !== 'labels') {
+      if (S.step >= 0) closeSteps();
+      if (S.focus) setFocus(null, true);
+    }
+    S.layers[k] = checked;
+    syncToggles();
+  });
   $('#speed').oninput = (e) => { S.speed = +e.target.value; $('#speedVal').textContent = S.speed.toFixed(1) + '×'; };
   document.querySelectorAll('#segView button').forEach((b) => b.onclick = () => { if (S.step >= 0) closeSteps(); if (b.dataset.v === 'globe') setFocus(null, true); setView(b.dataset.v); });
   function setSst(m) {
     S.sst = m; document.querySelectorAll('#segSst button').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
-    const stops = m === 'anom' ? ANOM : ABS, lo = m === 'anom' ? -3 : 20, hi = m === 'anom' ? 3 : 30.5, g = [];
-    for (let i = 0; i <= 12; i++) { const v = lerp(lo, hi, i / 12); sample(stops, v, cTmp); g.push(`rgb(${(cTmp[0] * 255) | 0},${(cTmp[1] * 255) | 0},${(cTmp[2] * 255) | 0}) ${(i / 12 * 100).toFixed(0)}%`); }
-    $('#cbar').style.background = `linear-gradient(90deg,${g.join(',')})`;
-    $('#cticks').innerHTML = (m === 'anom' ? ['−3', '−1.5', '0', '+1.5', '+3'] : ['20', '23', '26', '29', '30.5']).map((t) => `<span>${t}</span>`).join('');
-    $('#lgTitle').textContent = m === 'anom' ? '海表温度距平 (℃) · 与常年相比' : '海表温度 (℃)';
+    const anom = m === 'anom', stops = anom ? ANOM : ABS;
+    const lo = stops[0][0], hi = stops[stops.length - 1][0];
+    const pct = (v) => ((v - lo) / (hi - lo) * 100).toFixed(2) + '%';
+    const colors = stops.map(([v, c]) => `rgb(${c.map((x) => Math.round(x * 255)).join(',')}) ${pct(v)}`);
+    $('#cbar').style.background = `linear-gradient(90deg,${colors.join(',')})`;
+    const ticks = anom ? [-3, -1.5, 0, 1.5, 3] : [2, 10, 18, 25, 31];
+    const tickBox = $('#cticks');
+    tickBox.style.position = 'relative'; tickBox.style.height = '1.4em';
+    tickBox.innerHTML = ticks.map((v) => {
+      const edge = v === lo ? '≤' : v === hi ? '≥' : '';
+      const shift = v === lo ? 0 : v === hi ? -100 : -50;
+      const label = (anom && v > 0 ? '+' : '') + String(v).replace('-', '−');
+      return `<span style="position:absolute;left:${pct(v)};transform:translateX(${shift}%)">${edge}${label}</span>`;
+    }).join('');
+    $('#lgTitle').textContent = anom ? '海温距平 (℃) · 相对常年' : '海温 (℃) · 示意';
   }
   document.querySelectorAll('#segSst button').forEach((b) => b.onclick = () => setSst(b.dataset.m));
   $('#btnReset').onclick = () => {
+    S.focus = null; S.sDragging = false; S.paused = false; S.speed = 1;
+    $('#speed').value = 1; $('#speedVal').textContent = '1.0×';
+    globe.rotation.y = Math.PI / 2;
     closeSteps(); stopCycle(); S.layers = Object.assign({}, LAYERS0); syncToggles(); setSst('abs');
-    setStateTarget(0); S.focus = null; document.querySelectorAll('#listFocus button').forEach((b) => b.classList.remove('on'));
+    setStateTarget(0); document.querySelectorAll('#listFocus button').forEach((b) => b.classList.remove('on'));
     setView('block', 'def');
   };
   $('#btnLeft').onclick = () => { $('#leftPanel').classList.toggle('open'); info.classList.remove('open'); };
   $('#btnRight').onclick = () => { info.classList.toggle('open'); $('#leftPanel').classList.remove('open'); };
-  $('#btnFull').onclick = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); else document.exitFullscreen(); };
-
-  // 小测
-  let qi = 0, score = 0, answered = false;
-  function showQ() {
-    const q = G.QUIZ[qi]; answered = false;
-    $('#quizProg').textContent = `第 ${qi + 1} / ${G.QUIZ.length} 题`;
-    $('#quizQ').textContent = q.q; $('#quizExp').textContent = ''; $('#quizScore').textContent = `得分：${score}`;
-    $('#quizNext').textContent = qi === G.QUIZ.length - 1 ? '查看结果' : '下一题 ›';
-    const box = $('#quizOpts'); box.innerHTML = '';
-    q.opts.forEach((o, i) => {
-      const b = document.createElement('button'); b.textContent = 'ABCD'[i] + '. ' + o;
-      b.onclick = () => {
-        if (answered) return; answered = true;
-        if (i === q.a) score++; b.classList.add(i === q.a ? 'right' : 'wrong'); box.children[q.a].classList.add('right');
-        $('#quizExp').textContent = (i === q.a ? '✔ 回答正确。' : '✘ 正确答案：' + 'ABCD'[q.a] + '。') + q.exp; $('#quizScore').textContent = `得分：${score}`;
-      };
-      box.appendChild(b);
-    });
-  }
-  function nextHandler() {
-    if (qi < G.QUIZ.length - 1) { qi++; showQ(); return; }
-    $('#quizQ').textContent = `完成！共答对 ${score} / ${G.QUIZ.length} 题。`; $('#quizOpts').innerHTML = '';
-    $('#quizExp').textContent = score === G.QUIZ.length ? '全部正确，太棒了！' : '可以点击左侧的单独演示，复习错题涉及的知识点。';
-    $('#quizNext').textContent = '再测一次';
-    $('#quizNext').onclick = () => { qi = 0; score = 0; showQ(); $('#quizNext').onclick = nextHandler; };
-  }
-  $('#btnQuiz').onclick = () => { qi = 0; score = 0; $('#quiz').classList.remove('hidden'); $('#quizNext').onclick = nextHandler; showQ(); };
-  $('#quizClose').onclick = () => $('#quiz').classList.add('hidden');
 
   window.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && e.target.type !== 'range') return;
     if (e.ctrlKey || e.altKey || e.metaKey) return;
-    if (e.code === 'Space') { e.preventDefault(); if (S.step >= 0) closeSteps(); setView(S.view === 'block' ? 'globe' : 'block'); }
+    if (e.code === 'Space') { e.preventDefault(); if (S.step >= 0) closeSteps(); if (S.focus) setFocus(null, true); setView(S.view === 'block' ? 'globe' : 'block'); }
     else if (e.key === 'Escape') { if (!$('#quiz').classList.contains('hidden')) $('#quiz').classList.add('hidden'); else if (S.step >= 0) closeSteps(); else setFocus(null); }
     else if (e.key === 'ArrowRight' && S.step >= 0) { e.preventDefault(); $('#stepNext').click(); }
     else if (e.key === 'ArrowLeft' && S.step >= 0) { e.preventDefault(); $('#stepPrev').click(); }
-    else if (e.key === '1' || e.key === '2' || e.key === '3') { stopCycle(); setStateTarget(+e.key - 2); }
+    else if (e.key === '1' || e.key === '2' || e.key === '3') manualState(+e.key - 2);
   });
 
   // ------------------------------------------------------------------ 两侧面板：拖动调宽 / 收起展开
@@ -1350,16 +1441,35 @@
   })();
 
   // ------------------------------------------------------------------ 尺寸
-  let lastSize = [0, 0];
+  let lastSize = [0, 0, 0];
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight;
-    if (w === lastSize[0] && h === lastSize[1]) return;
+    const bottom = Math.min($('#statebar').offsetHeight + 16, h * 0.4);
+    // 默认位置的步骤框参与构图。横屏手机在左侧单独显示步骤框。
+    const guide = $('#stepper');
+    const top = guide.offsetHeight && guide.offsetLeft >= 0
+      ? Math.min(guide.offsetHeight + 15, h * 0.35) : (w < 600 && h > 460 ? 42 : 0);
+    if (!w || !h || (w === lastSize[0] && h === lastSize[1] && bottom === lastSize[2] && top === lastSize[3])) return;
     const f0 = lastSize[0] ? fitScale() : 0;
-    lastSize = [w, h];
-    renderer.setSize(w, h, false); camera.aspect = w / Math.max(h, 1); camera.updateProjectionMatrix();
-    if (f0 && !camTween) { const f1 = fitScale(); camera.position.sub(controls.target).multiplyScalar(f1 / f0).add(controls.target); }
+    if (w !== lastSize[0] || h !== lastSize[1]) renderer.setSize(w, h, false);
+    lastSize = [w, h, bottom, top];
+    usableScale = h / Math.max(h - bottom - top, 0.45 * h);
+    camera.setViewOffset(w, h, 0, (bottom - top) / 2, w, h);
+    applyControlLimits();
+    if (f0) {
+      const ratio = fitScale() / f0;
+      camera.position.sub(controls.target).multiplyScalar(ratio).add(controls.target);
+      if (camTween) {
+        camTween.p0.sub(camTween.t0).multiplyScalar(ratio).add(camTween.t0);
+        camTween.p1.sub(camTween.t1).multiplyScalar(ratio).add(camTween.t1);
+      }
+    }
+    labels.forEach((L) => { L.wh = null; });
   }
-  new ResizeObserver(resize).observe(stage);
+  const stageObserver = new ResizeObserver(resize);
+  stageObserver.observe(stage);
+  stageObserver.observe($('#statebar'));
+  stageObserver.observe($('#stepper'));
   resize();
 
   // ------------------------------------------------------------------ 主循环
@@ -1369,16 +1479,16 @@
   let last = performance.now();
   function frame(now) {
     const realDt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
-    const dt = realDt * S.speed;
+    const dt = S.paused ? 0 : realDt * S.speed;
     S.time += dt;
 
     // 状态过渡
     if (!S.sDragging && S.s !== S.sTarget) {
-      const d = S.sTarget - S.s, st = realDt * 0.6;
+      const d = S.sTarget - S.s, st = (S.cycle ? dt : realDt) * 0.6;
       S.s = Math.abs(d) <= st ? S.sTarget : S.s + Math.sign(d) * st;
     }
     if (S.cycle && S.s === S.sTarget) {
-      S.cycle.hold += realDt;
+      S.cycle.hold += dt;
       if (S.cycle.hold > 2.6) { S.cycle.i = (S.cycle.i + 1) % CYC.length; S.cycle.hold = 0; setStateTarget(CYC[S.cycle.i]); }
     }
     const P = S.p = params(S.s);
@@ -1416,5 +1526,9 @@
   window.addEventListener('pointerup', () => { controls._dragging = false; });
   requestAnimationFrame(frame);
 
-  window.__app = { nino34, params, sstNormal, anomAt, isoAt, S, ALPHA, setStateTarget, setView, setFocus, applyStep, closeSteps, camera, controls, setSst, globe };
+  window.__app = {
+    S, ALPHA, camera, controls, renderer, scene, globe, params, nino34, stateClass, sstNormal, anomAt, isoAt,
+    thermoD, tProfile, seaH, seaBase, windAt, surfaceFlow, atDepth, sectionY, ABS, sample,
+    setStateTarget, setView, setFocus, applyStep, closeSteps, setSst, stopCycle,
+  };
 })();

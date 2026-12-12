@@ -1,0 +1,238 @@
+/* 两个模型共用的课堂操作与屏幕适配 */
+:root{--bar:62px;--foot:22px;--cyan:#6cdcd0;--edge:#344968}
+body{height:100dvh}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid #80ccff!important;outline-offset:2px}
+button:disabled{opacity:.48;cursor:default}
+button,input,select{touch-action:manipulation}
+.topbar{height:var(--bar);gap:12px;padding:0 14px;z-index:12;font-size:14px;background:linear-gradient(#101e36,#091325)}
+.brand{flex:1;gap:10px;overflow:hidden}
+.brand div:last-child{min-width:0}
+.brand p,.brand h1{overflow:hidden;text-overflow:ellipsis}
+.brand h1{font-size:18px}
+.brand p{font-size:11px}
+.brand .logo{flex-shrink:0;width:32px;height:32px}
+.topbar button,.topbar a{white-space:nowrap;line-height:1.4}
+.actions{align-items:center;gap:6px}
+.actions button,.topbar a.btnlink{padding:7px 11px;min-height:36px;border-radius:9px}
+#btnHome{font-size:21px;width:35px;height:36px;padding:0}
+.viewswitch{margin:0;gap:8px}
+.viewswitch button{min-height:30px;padding:4px 12px}
+.viewswitch .morph input{width:clamp(70px,7vw,120px)}
+.actions .feature{background:#12313e;border-color:#2d716f;color:#92eee0;font-weight:600}
+.actions .feature:hover{background:#164858}
+#btnPause[aria-pressed=true],#btnTeach[aria-pressed=true],.topbar [aria-expanded=true]{color:#ffe697;background:#483a23;border-color:#a78341}
+#btnPause{min-width:70px}
+#tools{position:absolute;top:calc(100% - 3px);right:10px;padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(280px,95vw);background:#101e35;border:1px solid var(--edge);box-shadow:0 15px 40px #0008;border-radius:12px;max-height:calc(100dvh - var(--bar) - 4px);overflow:auto}
+#tools>*{justify-content:center;font-size:14px}
+#tools label{grid-column:1/-1;display:flex;align-items:center;gap:16px;color:#b8cbe5;padding:3px 6px}
+#tools select{flex:1;font:inherit;color:white;border:1px solid var(--edge);background:#172843;border-radius:7px;padding:6px}
+.layout{height:calc(100% - var(--bar) - var(--foot));min-height:0}
+.stage{container-type:inline-size;min-width:0;min-height:0}
+.credit{color:#96a9c4;height:var(--foot);line-height:var(--foot);padding:0 10px;overflow-x:auto;scrollbar-width:none}
+#ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#ink.active{pointer-events:auto;touch-action:none;cursor:crosshair}
+#penbar{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;padding:7px 10px;border-radius:16px;background:#10213b;border:1px solid #627da2;box-shadow:0 10px 24px #02050d55;z-index:5}
+#penbar button{white-space:nowrap;border-radius:9px;padding:5px 8px;font-size:13px}
+#penbar [data-pen]{border-radius:50%;width:24px;height:24px;background:var(--pen);border:3px solid #10213b}
+#penbar [data-pen][aria-pressed=true]{outline:1px solid #99c9fb}
+#btnPenDone{color:var(--cyan)}
+#toast{position:fixed;top:calc(var(--bar) + 6px);left:50%;transform:translateX(-50%);background:#1c3353;border:1px solid #4b6d93;color:white;padding:9px 14px;font-size:14px;max-width:90vw;text-align:center;border-radius:14px;z-index:22;pointer-events:none}
+.modal .card{max-height:94dvh;overflow-y:auto;overscroll-behavior:contain}
+#quizReview{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+#quizReview button{color:#abdbff;font-size:14px}
+#quizOpts button:disabled{opacity:1}
+#quiz .quizfoot{position:sticky;bottom:-1px;background:#0e1830;padding:8px 0}
+#quiz .q{font-weight:600}
+#quizProg{font-variant-numeric:tabular-nums}
+#infoPanel .cmp td:first-child,#infoPanel .cmp th:first-child{white-space:normal}
+#infoPanel .cmp{table-layout:fixed}
+#infoPanel .cmp td:first-child{width:30%}
+.speed input{min-width:40px}
+.panel.left{container-type:inline-size}
+@container (max-width:245px){
+  .panel.left .btns button{font-size:12.5px;padding:7px 5px;gap:4px}
+  .panel.left .btns button i{width:8px;height:8px}
+  #listPressure .tag{display:none}
+}
+@container (max-width:200px){.panel.left .btns{grid-template-columns:1fr}}
+/* 投屏时仍可用顶栏打开侧栏，不更改用户保存的宽度 */
+body.teaching .layout{grid-template-columns:minmax(0,1fr)!important}
+body.teaching .gutter{display:none}
+body.teaching .narrow{display:block}
+body.teaching .panel{position:absolute;top:0;bottom:0;width:min(350px,90vw);z-index:8;background:#0c172d;overflow-y:auto!important;padding:14px!important}
+body.teaching .panel.left{left:0}
+body.teaching .panel.right{right:0}
+body.teaching .panel:not(.open){display:none}
+body.teaching .morph{display:none}
+@media(min-height:560px) and (min-width:920px){
+  body.teaching .stepper{--sz:1.13}
+  body.teaching .lb:is(.press,.cell,.wind,.key){font-size:15px}
+  body.teaching .legend{font-size:13px}
+}
+body.teaching .brand p{display:none}
+@media(min-width:1101px){
+  .layout:not(.lc):not(.rc){grid-template-columns:min(var(--lw), 27vw) minmax(420px,1fr) min(var(--rw),32vw)}
+  .layout:not(.lc):not(.rc) .gutter.l{left:calc(min(var(--lw),27vw) - 5px)}
+  .layout:not(.lc):not(.rc) .gutter.r{right:calc(min(var(--rw),32vw) - 5px)}
+}
+@media(max-width:1330px){
+  .topbar{gap:8px;padding:0 10px}
+  .brand h1{font-size:16px}
+  .brand p,.morph span{display:none}
+  .actions button{padding:6px 9px}
+}
+@media(max-width:1100px){
+  :root{--bar:54px}
+  .panel{max-width:min(90vw,360px);width:325px;background:#0c172d;overscroll-behavior:contain}
+  .panel:not(.open){visibility:hidden}
+  .panel.open{visibility:visible}
+  .topbar{font-size:13px}
+  .brand .logo{display:none}
+  #btnPause{min-width:58px}
+}
+@media(max-width:940px){
+  .actions button{padding:6px 8px}
+  .viewswitch button{padding:4px 8px}
+}
+@media(max-width:760px) and (min-height:501px),(max-width:599px){
+  :root{--bar:94px;--foot:19px}
+  .actions{display:contents}
+  .topbar{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto auto;grid-template-rows:40px 40px;gap:4px;padding:4px 7px 6px;font-size:13px}
+  #btnHome{grid-area:1/1;width:34px}
+  .brand{grid-area:1/2/2/5;padding-left:5px}
+  .brand div:last-child{display:block}
+  .brand h1{font-size:15px;letter-spacing:0}
+  #btnPause{grid-area:1/5;min-width:0}
+  #btnMore{grid-area:1/6}
+  #btnLeft{grid-area:2/1}
+  .viewswitch{grid-area:2/2/3/4}
+  .viewswitch,.viewswitch .seg{width:100%;min-width:0}
+  .viewswitch button{flex:1;padding:5px 2px}
+  .feature{grid-area:2/4}
+  #btnSteps{grid-area:2/5}
+  #btnRight{grid-area:2/6}
+  .topbar .actions>button{padding:5px 6px}
+  .credit{font-size:10px;text-align:left}
+  .stepper .grip,.stepper .badge{display:none}
+}
+@media(max-width:430px){
+  .topbar{font-size:12px;padding-inline:5px;gap:3px}
+  .topbar .actions>button{padding:5px 4px}
+  .brand h1{font-size:14px}
+  .stepper .dots{gap:4px}
+  .stepper .stepfoot{gap:5px}
+  .stepper .stepfoot button{padding:6px 9px}
+}
+@media(min-width:600px) and (max-height:500px){
+  :root{--bar:45px;--foot:16px}
+  .topbar{gap:5px;padding:0 6px;font-size:12px}
+  .brand,.morph{display:none}
+  .topbar .actions{margin-left:auto;gap:4px}
+  .topbar .actions>button{padding:5px 7px}
+  .credit{font-size:10px}
+}
+/* 为讲解留出独立区域。横向小屏把说明放在左侧。 */
+.stage:has(.stepper:not(.hidden)) .legend{visibility:hidden}
+.stepper{max-width:calc(100% - 10px);max-height:calc(100% - 16px)}
+.stepper p{max-height:32dvh;overflow-y:auto;overscroll-behavior:contain}
+@container (max-width:645px){
+  .stepper{padding:8px 10px;font-size:calc(13px * var(--sz));top:6px}
+  .stepper .grip,.stepper .badge{display:none}
+  .stepper .stephead h3{font-size:1.05em}
+  .stepper p{max-height:16dvh;line-height:1.55}
+  .stepper .stephead{gap:5px}
+}
+@media(max-height:500px) and (min-width:600px){
+  .layout{--guide:clamp(240px,33vw,340px)}
+  .stage:has(.stepper:not(.hidden,.folded)){margin-left:var(--guide);overflow:visible}
+  .stage .stepper:not(.folded){left:calc(5px - var(--guide))!important;top:5px!important;transform:none!important;width:calc(var(--guide) - 10px)!important;max-width:none;max-height:calc(100% - 10px);overflow:auto;padding:9px;font-size:13px}
+  .stage .stepper .grip,.stage .stepper .badge,.stage .stepper .rz,.stage .stepper .dots{display:none}
+  .stage .stepper .stepfoot{justify-content:space-between}
+  .stage .stepper .stephead h3{font-size:14px}
+  .stage .stepper p{max-height:none;line-height:1.6}
+  .stage .stepper.folded{top:4px;padding:3px 10px}
+  .stage .stepper .stephead{cursor:auto}
+  .stage .stepper .stepfoot button{padding:5px 10px}
+  .modal .card{padding:8px 15px}
+  .opts{gap:5px}
+  .opts button{padding:6px 10px}
+  .q{margin:6px 0;font-size:15px}
+}
+/* 海洋状态条和季节条按照实际舞台宽度响应，包括拖宽两侧面板的情况 */
+.statebar{padding:8px 12px;column-gap:10px;max-width:940px;width:min(925px,calc(100% - 24px))}
+.statebar .readout .chain span{padding:2px 6px;font-size:12px}
+#stateSlider,#month{display:block;margin:0}
+#stateSlider{margin:10px 0}
+.statebar .sl{min-width:0}
+.statebar .sticks{line-height:1}
+.statebar #cyclePlay{display:grid}
+.statebar .seg button{white-space:nowrap;padding:5px 10px;font-size:14px}
+#seasonbar{grid-template-columns:auto auto auto minmax(0,1fr);grid-template-rows:auto auto;gap:2px 8px}
+#seasonbar .chk{grid-area:1/1;white-space:nowrap}
+#seasonPlay{grid-area:1/2;width:34px;height:34px}
+#seasonbar .months-pick{grid-area:1/3;display:flex;gap:5px}
+.months-pick button{font-size:12px;white-space:nowrap;padding:6px 9px}
+.months-pick button.on{border-color:#79bfff;color:#a7d6ff;background:#183b5e}
+#seasonbar #month{grid-area:1/4}
+#seasonbar .months{grid-area:2/4}
+#seasonbar .readout{grid-area:2/1/3/4;text-align:center}
+@container (max-width:690px){
+  #stateReadout .chain,#stateReadout .idx small{display:none}
+  .statebar{grid-template-columns:auto auto minmax(0,1fr);padding:7px 10px;gap:2px 8px;bottom:6px;width:calc(100% - 14px)}
+  .statebar .sl{grid-area:1/3}
+  .statebar .sticks{display:none}
+  .statebar .seg button{padding:6px 9px}
+  #seasonbar{padding:6px 10px;bottom:6px;width:calc(100% - 14px)}
+  #seasonbar .months{display:none}
+  #seasonbar .readout{grid-column:1/-1}
+  .legend.sstlegend{min-width:170px;top:6px;right:6px;padding:5px 8px}
+  .legend.sstlegend .lgsym{display:none}
+  .legend.sstlegend .lgt{font-size:10px}
+  .legend .cbar{height:6px}
+}
+@container (max-width:520px){
+  .statebar{grid-template-columns:minmax(0,1fr) auto}
+  #segState{width:100%}
+  #segState button{flex:1;font-size:13px;padding:6px 2px}
+  .statebar .sl{grid-area:2/1/3/-1;margin:0 4px}
+  #stateReadout{grid-area:3/1/4/-1;padding:2px 0 0;margin:0;font-size:11px}
+  #seasonbar{grid-template-columns:1fr auto auto;row-gap:4px}
+  #seasonbar #month{grid-area:2/1/3/-1;height:22px}
+  #seasonbar .months{display:flex;grid-area:3/1/4/-1}
+  #seasonbar .readout{grid-area:4/1/5/-1;white-space:normal;font-size:11px}
+}
+@media(max-height:500px){
+  .stage #statebar{grid-template-columns:auto auto minmax(0,1fr);padding:4px 7px;bottom:3px;gap:0 6px;width:calc(100% - 12px)}
+  .stage #statebar .sl{grid-area:1/3;margin:0}
+  .stage #statebar .readout,.stage #statebar .sticks,.stage #seasonbar .months,.stage #seasonbar .months-pick,.stage .legend{display:none}
+  .stage #segState button{font-size:12px;padding:5px 6px}
+  .stage #seasonbar{display:flex;padding:3px 6px;bottom:3px}
+  .stage #seasonbar #month{min-width:0;width:auto;flex:1}
+  .stage #seasonbar .readout{max-width:36%;white-space:normal;font-size:10px}
+}
+
+
+.fallback{max-width:850px;max-height:100dvh;overflow-y:auto;padding:20px;margin:auto}
+.fallback video{display:block;width:100%;max-height:62vh;border-radius:12px;margin:16px 0}
+.fallback a,#climate a{color:#9cd1ff}
+#climate{background:linear-gradient(145deg,#122948,#0e1b32);border:1px solid #375372;border-radius:14px;padding:12px;margin-bottom:18px}
+#climate h2{font-size:16px;letter-spacing:0;margin:0}
+#climate h2 small{white-space:nowrap}
+#climate p{font-size:13px;line-height:1.7;margin:9px 0}
+#climateName{color:#d3e2f7}
+#chart{position:relative}
+#chart svg{width:100%;display:block;font-size:11px}
+.cl-key{display:flex;justify-content:space-between;font-size:12px}
+.cl-key span:first-child,#climateNow span:first-of-type{color:#ffb08a}
+.cl-key span:last-child,#climateNow span:last-of-type{color:#86cfff}
+.cl-pick{display:flex;position:absolute;inset:18px 10.5% 0 8%}
+.cl-pick button{flex:1;padding:0;min-width:0;border:0;background:transparent}
+.cl-pick button:hover{background:#ffffff14}
+#climateNow{font-size:13px;line-height:1.9;background:#091931;border-radius:8px;margin-top:6px;padding:6px 9px}
+#climate details{color:#b7c9dd;font-size:12px}
+#climate summary{cursor:pointer;color:#94caff}
+#climate details p{font-size:12px}
+
+#labels .lb.site:not(.hide){cursor:pointer;pointer-events:auto}
+#labels .lb.site:hover{background:#21395a;border-color:#ffe679}
