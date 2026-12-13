@@ -55,11 +55,15 @@ window.TOPICS = [
     },
   },
   {
-    id: 'earth-motion', status: 'soon', icon: '🌏',
+    id: 'earth-motion', status: 'ready',
     volume: '选择性必修1',
     book: '湘教版 · 选择性必修1 · 第一章 地球的运动',
     title: '地球的自转与公转',
-    desc: '昼夜交替、地方时、太阳直射点移动、昼夜长短与正午太阳高度的变化。',
+    desc: '调节黄赤交角，跟踪太阳直射点。看一天中的昼夜交替和地方时，再用一米竖杆比较二分二至的正午太阳高度、日影和昼长，寻找极昼与极夜。',
+    tags: ['3D 交互', '黄赤交角', '公转轨道', '地面观测', '课堂小测'],
+    cover: 'media/earth-motion-cover.jpg',
+    model: 'models/earth-motion/index.html',
+    page: 'topic/earth-motion.html',
   },
   {
     id: 'heating', status: 'soon', icon: '☀️',

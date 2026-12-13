@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>地理可视化课堂 · 用 3D 动画看懂高中地理</title>
-<meta name="description" content="高中地理交互式 3D 可视化模型：三圈环流与气压带、风带等，立体平面切换、分带演示、演示视频。">
+<meta name="description" content="用 3D 交互模型学习湘教版高中地理。观察地球的自转与公转、三圈环流与气压带风带、厄尔尼诺与拉尼娜，跟着分步讲解完成课堂小测。">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>">
 <link rel="stylesheet" href="css/site.css">
 </head>
@@ -50,7 +50,7 @@
   </div>
   <div class="toolbar">
     <div class="chips" id="volChips"></div>
-    <label class="search"><input id="topicSearch" type="search" placeholder="搜索模型，如：洋流、气压带"></label>
+    <label class="search"><input id="topicSearch" type="search" aria-label="搜索模型" placeholder="搜索模型，如黄赤交角、气压带"></label>
   </div>
   <div class="topics" id="topicGrid"></div>
   <p class="empty hidden" id="topicEmpty">没有找到相关模型</p>
@@ -96,6 +96,7 @@
       <h3>素材与致谢</h3>
       <ul>
         <li>three.js（MIT 协议）· 3D 渲染</li>
+        <li>NASA Earth Observatory · <a href="topic/earth-motion.html#sources">地球昼夜影像与来源</a></li>
         <li>Natural Earth · 陆地轮廓数据（公有领域）</li>
         <li>GuEarth（Apache-2.0）· 气压带/风带数据模型参考</li>
         <li>背景音乐为原创合成</li>
@@ -109,8 +110,8 @@
 
 <script src="models/sanquan/lib/three.min.js"></script>
 <script src="models/sanquan/js/land.js"></script>
-<script src="js/topics.js?v=4"></script>
-<script src="js/site.js"></script>
+<script src="js/topics.js?v=5"></script>
+<script src="js/site.js?v=1"></script>
 <script src="js/hero.js"></script>
 </body>
 </html>

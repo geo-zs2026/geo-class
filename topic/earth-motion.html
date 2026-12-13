@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地球的自转与公转 · 地理可视化课堂</title>
+<meta name="description" content="湘教版选择性必修1 第一章。辨认黄赤交角，追踪太阳直射点，用一米竖杆比较二分二至的昼长、正午太阳高度与影长。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌏</text></svg>">
+<link rel="stylesheet" href="../css/site.css">
+<style>
+  .motion-intro{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(24px,4vw,54px);margin-top:24px}
+  .motion-cover{display:block;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:0 18px 50px #0005}
+  .motion-cover img{display:block;width:100%;height:auto}
+  .section{padding-block:42px}
+  .k-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .k-card{display:flex;flex-direction:column;gap:8px}
+  .k-card h3{color:var(--c);margin:0}
+  .k-card a{color:var(--c);margin-top:auto;padding-top:8px;font-weight:600;font-size:15px}
+  .k-card a:hover,.credits a:hover{text-decoration:underline}
+  .k-table{font-variant-numeric:tabular-nums}
+  .k-table tbody th{background:#101d35;font-weight:500}
+  .k-table tr:last-child th{border-bottom:0}
+  .daylight{display:inline-block;vertical-align:middle;height:9px;width:86px;border-radius:6px;margin-right:10px;background:linear-gradient(to right,#ffc46b var(--day),#3b557d var(--day))}
+  .mnemo summary{cursor:pointer;color:#ffda94;font-weight:600}
+  .mnemo details{padding-block:10px}
+  .mnemo details+details{border-top:1px solid var(--line)}
+  .mnemo p{padding-top:6px;color:#f0e2c8}
+  .credits a{color:#93c7ff}
+  @media(max-width:1000px){.k-grid{grid-template-columns:1fr 1fr}.motion-intro{grid-template-columns:1fr}.motion-cover{max-width:720px}}
+  @media(max-width:640px){.section{padding-block:28px}.k-grid{grid-template-columns:1fr}.mnemo{padding:12px 16px}.motion-intro .btn{font-size:14px;padding:10px 14px}}
+</style>
+</head>
+<body data-base="../">
+<header class="nav" id="nav">
+  <a class="brand" href="../index.html"><span class="logo"></span><b>地理可视化课堂</b></a>
+  <nav>
+    <a href="#points">知识要点</a>
+    <a href="#seasons">二分二至</a>
+    <a href="#howto">使用方法</a>
+  </nav>
+  <a class="btn sm primary" href="../models/earth-motion/index.html">打开模型 →</a>
+</header>
+<main>
+<section class="t-hero">
+  <div class="crumb"><a href="../index.html">首页</a> › <a href="../index.html#topics">模型</a> › 地球的自转与公转</div>
+  <div class="motion-intro">
+    <div>
+      <span class="eyebrow">湘教版 · 选择性必修1 · 第一章 地球的运动</span>
+      <h1>地球的自转与公转</h1>
+      <p>在北纬 45° 的操场上立一根一米高的直杆。夏至正午，它的影子只有约 40 厘米。到了冬至正午，影子竟然比两根杆还长。是什么改变了影长？</p>
+      <div class="cta">
+        <a class="btn primary" href="../models/earth-motion/index.html#ground">▶ 观察一米杆影</a>
+        <a class="btn ghost" href="#points">从地球看起 ↓</a>
+      </div>
+    </div>
+    <a class="motion-cover" href="../models/earth-motion/index.html" aria-label="打开地球的自转与公转三维模型">
+      <img src="../media/earth-motion-cover.jpg" alt="地球的自转与公转交互模型预览">
+    </a>
+  </div>
+</section>
+
+<section class="section" id="points">
+  <div class="head"><h2>四个视角看地球</h2><p>从一地的日出，追踪到一年的季节变化</p></div>
+  <div class="k-grid">
+    <div class="k-card" style="--c:#87caff">
+      <h3>昼夜地球</h3>
+      <p>地球自西向东自转。沿自转方向，从夜入昼经过<b>晨线</b>，从昼入夜经过<b>昏线</b>。经度每差 15°，地方时相差一小时。东经 120° 到正午时，东经 105° 才到上午 11 时。</p>
+      <a href="../models/earth-motion/index.html#globe">跟着观测点过一天 →</a>
+    </div>
+    <div class="k-card" style="--c:#72e0c7">
+      <h3>黄赤交角</h3>
+      <p>地球公转的轨道面叫<b>黄道面</b>。过地心、垂直于地轴的平面叫<b>赤道面</b>。两面相交形成的黄赤交角约为 23°26′。地轴与黄道面的夹角约为 66°34′，两角互余。</p>
+      <a href="../models/earth-motion/index.html#tilt">正视量角，辨认两个角 →</a>
+    </div>
+    <div class="k-card" style="--c:#ffd479">
+      <h3>公转轨道</h3>
+      <p>地球自西向东绕太阳公转。一年中，地轴的空间指向和黄赤交角基本不变。随着地球在轨道上移动，<b>太阳直射点</b>在南北回归线之间往返。</p>
+      <a href="../models/earth-motion/index.html#orbit">沿轨道观察一年 →</a>
+    </div>
+    <div class="k-card" style="--c:#ffa07c">
+      <h3>地面观测</h3>
+      <p>太阳光线与地平面的夹角叫<b>太阳高度</b>。对同一根竖杆，太阳越高，影子越短。太阳直射时，杆顶的影子恰好落在杆脚。</p>
+      <a href="../models/earth-motion/index.html#ground">观察太阳高度与日影 →</a>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="seasons">
+  <div class="head"><h2>同一根杆，四个正午</h2><p>观测地点固定在北纬 45°，地方太阳时固定在 12 时</p></div>
+  <div class="tbl-wrap">
+    <table class="k-table" aria-label="北纬45度二分二至日的光照与一米竖杆正午影长">
+      <thead><tr><th scope="col">节气</th><th scope="col">太阳直射位置</th><th scope="col">白昼时长</th><th scope="col">正午太阳高度</th><th scope="col">正午影长</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">春分</th><td>赤道，向北移</td><td><i class="daylight" style="--day:50%" aria-hidden="true"></i>12 小时</td><td>45°</td><td>1 米</td></tr>
+        <tr><th scope="row">夏至</th><td>北回归线，随后南移</td><td><i class="daylight" style="--day:64.27%" aria-hidden="true"></i>约 15 小时 25 分</td><td>约 68.4°</td><td style="color:#ffd479">约 0.40 米</td></tr>
+        <tr><th scope="row">秋分</th><td>赤道，向南移</td><td><i class="daylight" style="--day:50%" aria-hidden="true"></i>12 小时</td><td>45°</td><td>1 米</td></tr>
+        <tr><th scope="row">冬至</th><td>南回归线，随后北移</td><td><i class="daylight" style="--day:35.73%" aria-hidden="true"></i>约 8 小时 35 分</td><td>约 21.6°</td><td style="color:#87caff">约 2.53 米</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted">表中采用模型默认的教材近似值，黄赤交角为 23°26′。色条中黄色表示白昼，蓝色表示黑夜。</p>
+  <div class="mnemo" style="margin-top:20px">
+    <h3>先猜一猜，点开看解释</h3>
+    <details>
+      <summary>冬至正午的影子有多长？能从纬度算出来吗？</summary>
+      <p>正午太阳高度＝90°－当地纬度与太阳直射纬度之差的绝对值，北纬取正、南纬取负。冬至时，北纬 45° 与南回归线相差 68°26′，正午太阳高度为 21°34′。在水平地面上，用杆高除以太阳高度角的正切值，就得到约 2.53 米的影长。</p>
+    </details>
+    <details>
+      <summary>春分和秋分的影子一样长，再观察几天，能分清吗？</summary>
+      <p>可以。北纬 45° 的正午影长在春分后逐日缩短，在秋分后逐日变长。试着在模型里把日期向后调一周，比较两次变化的方向。</p>
+    </details>
+    <details>
+      <summary>过了几万年，同一地点冬至正午的影子还会一样长吗？</summary>
+      <p>影长会随黄赤交角缓慢变化。以北纬 45° 为例，黄赤交角为 23°26′ 时，冬至正午一米竖杆的影长约为 2.53 米。取 24°30′ 对比，冬至的太阳直射点更偏南，正午太阳高度降至 20°30′，影长增至约 2.67 米。</p>
+    </details>
+    <details>
+      <summary>假设黄赤交角为 0°，北纬 70° 还会有极昼和极夜吗？</summary>
+      <p>这是独立的课堂假设，0° 在过去约百万年黄赤交角的实际变化范围之外。选北纬 70°，把日期定在夏至、地方太阳时定在午夜。黄赤交角取 23°26′ 时，太阳仍在地平线上方，整条纬线都在昼半球。</p>
+      <p>切换到 0°，午夜的太阳落到地平线下方。此时太阳全年直射赤道，晨昏圈经过两极，平分每一条纬线。北纬 70° 每天昼夜各 12 小时，全年没有极昼和极夜。南北两极点没有可供平分的纬线圈，太阳中心始终在地平线上，需另作讨论。</p>
+    </details>
+  </div>
+</section>
+
+<section class="section" id="howto">
+  <div class="head"><h2>模型使用方法</h2><p>每次只改变一个条件，比较前后的读数</p></div>
+  <ol class="howto">
+    <li><b>选地点，看一天</b>在昼夜地球中选一个地点，固定日期，播放一天。观测点经过晨昏线时，记下当地的日出、日落时间。</li>
+    <li><b>固定时刻，看一年</b>切到公转轨道，播放一年。沿着下方曲线从春分拖到次年春分，对照地球在轨道上的位置，观察太阳直射点何时越过赤道、何时在回归线折返。</li>
+    <li><b>正视量角</b>找到黄道面、赤道面和地轴。点「正视量角」，分别读出两个夹角，检查它们的和是否为 90°。</li>
+    <li><b>寻找极昼和极夜</b>打开<a href="../models/earth-motion/index.html#polar" style="color:#76e9d4">北纬 70° 的极昼极夜实验 ↗</a>，点对照表切换 23°26′ 和 0°，看晨昏圈怎样分割纬线。</li>
+    <li><b>测量日影</b>切到地面观测，选北纬 45°，把地方太阳时调到正午。用一米竖杆检验上表的四组数据。</li>
+    <li><b>万年尺度对比</b>进入「万年尺度对比」，取 24°30′，再看北纬 45° 的冬至正午。比较影长后，回到默认值，完成课堂小测。</li>
+  </ol>
+  <div class="cta" style="justify-content:center;margin-top:30px">
+    <a class="btn primary" href="../models/earth-motion/index.html">▶ 打开 3D 交互模型</a>
+  </div>
+</section>
+
+<section class="section about" id="sources">
+  <div class="about-card">
+    <div>
+      <h2>模型说明</h2>
+      <p>地球和太阳的大小、距离及运动速度为示意。模型按平年 365 天演示，以二分二至的典型日期分段近似公转过程。</p>
+      <p>演示一年时，黄赤交角保持不变。过去约 100 万年间，黄赤交角在约 22°06′～24°30′（22.1°～24.5°）之间缓慢变化，周期约 4.1 万年。「万年尺度对比」在此范围内每次调节 1′，用于比较不同时期的光照，角度与具体年份没有一一对应关系。</p>
+      <p>模型使用所选经度的地方太阳时，忽略均时差。日出、日落按太阳中心经过理想地平线计算，未计大气折射、太阳视半径和地形遮挡，读数与实际观测可能略有差异。</p>
+    </div>
+    <div class="credits">
+      <h3>教材与素材</h3>
+      <ul>
+        <li>湖南教育出版社《地理 选择性必修1 自然地理基础》第一章</li>
+        <li>黄赤交角的长期变化 · <a href="https://science.nasa.gov/science-research/earth-science/milankovitch-orbital-cycles-and-their-role-in-earths-climate/" target="_blank" rel="noopener">NASA 米兰科维奇周期科普 ↗</a></li>
+        <li>白天地表影像 · NASA Earth Observatory <a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/" target="_blank" rel="noopener">Blue Marble ↗</a></li>
+        <li>夜间灯光影像 · NASA Earth Observatory <a href="https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/" target="_blank" rel="noopener">Black Marble ↗</a></li>
+        <li>三维渲染 · three.js r147（MIT 协议）</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="foot"><span id="footLine"></span></footer>
+<script src="../js/topics.js?v=5"></script>
+<script src="../js/site.js?v=1"></script>
+</body>
+</html>

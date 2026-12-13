@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>地球的自转与公转 · 地理可视化课堂</title>
+<meta name="description" content="拖动地球追踪晨昏线，沿公转轨道寻找四季，量出黄赤交角，再去地面看太阳和日影。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌏</text></svg>">
+<link rel="stylesheet" href="css/style.css?v=7">
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<header>
+  <a class="back" href="../../topic/earth-motion.html" title="返回专题讲解" aria-label="返回专题讲解"><svg viewBox="0 0 24 24"><path d="M14 5l-7 7 7 7"/></svg></a>
+  <div class="brand"><h1>地球的自转与公转</h1><small>湘教版 · 选择性必修 1 · 第一章</small></div>
+  <nav aria-label="切换视角">
+    <button data-view="globe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>昼夜地球</button>
+    <button data-view="orbit"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="11" ry="6" transform="rotate(-36 12 12)"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="5" r="2" fill="currentColor"/></svg>公转轨道</button>
+    <button data-view="tilt"><svg viewBox="0 0 24 24"><path d="M2 19h20M3 19L18 4M12 19a9 9 0 0 0-2.64-6.36"/></svg>黄赤交角</button>
+    <button data-view="ground"><svg viewBox="0 0 24 24"><path d="M2 17h20M6 21h12M6 17a6 6 0 0 1 12 0M12 3v3M3 8l2 2M19 10l2-2"/></svg>地面观测</button>
+  </nav>
+  <div class="tools">
+    <button id="guide"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9v6l5-3z"/></svg><span>分步</span>讲解</button>
+    <button id="quiz"><svg viewBox="0 0 24 24"><path d="M4 20l1-5L17 3l4 4L9 19zM14 6l4 4"/></svg><span>课堂</span>小测</button>
+    <button id="full" title="全屏" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
+  </div>
+</header>
+<main>
+  <section id="field">
+    <div id="stage">
+      <canvas id="sky" aria-label="拖动旋转视角，滚轮或双指缩放"></canvas>
+      <div id="labels"></div>
+      <div id="fallback" hidden>浏览器无法启动三维渲染。请开启硬件加速后重试，或<a href="../../topic/earth-motion.html">阅读图文讲解</a>。</div>
+    </div>
+    <section id="migration" hidden aria-label="太阳直射点的回归运动">
+      <div class="row">
+        <h2>太阳直射点的回归运动</h2><span>拖动曲线改变日期</span>
+        <output></output><button id="savePlot" title="保存示意图（SVG）" aria-label="保存示意图"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 16v5h16v-5"/></svg></button><button id="fold" aria-expanded="true" aria-label="收起直射点移动图">收起</button>
+      </div>
+      <svg id="yearPlot" role="img" aria-label="春分从赤道向北，夏至到北回归线，秋分向南过赤道，冬至到南回归线，再回到次年春分的赤道"></svg>
+    </section>
+    <div id="story" hidden><span id="storyText"></span><button id="endStory">结束 ×</button></div>
+    <div id="status"><span id="summary"></span><span id="hint"></span></div>
+    <div class="viewtools">
+      <button id="sunset" title="从太空跟随北京的日落"><svg viewBox="0 0 24 24"><path d="M2 17h20M7 21h10M6 17a6 6 0 0 1 12 0M12 3v5m-3-3 3 3 3-3"/></svg>追一场日落</button>
+      <button id="focus"></button><button id="reset" title="恢复视角"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/></svg>复位视角</button>
+    </div>
+  </section>
+  <div id="shade" hidden></div>
+  <aside id="left" aria-label="实验设置">
+    <div class="inside">
+      <section>
+        <h2><i></i>观测地点<button id="locate">定位到地球 ↗</button></h2>
+        <select id="location" aria-label="选择观测地点"></select>
+        <div class="row"><label for="lat">纬度</label><output id="latValue"></output></div>
+        <input id="lat" type="range" min="-89" max="89" step=".1" aria-label="纬度">
+        <div class="scale"><span>南纬</span><span>赤道</span><span>北纬</span></div>
+      </section>
+      <section id="obliquity">
+        <h2><i></i>黄赤交角<output id="tiltValue"></output></h2>
+        <div id="planeKey"><span class="gold">━ 黄道面</span><span class="mint">━ 赤道面</span></div>
+        <button id="zero" aria-pressed="false"><span>假设黄赤交角为 0°</span><i></i></button>
+        <button id="longToggle" aria-expanded="false">万年尺度对比 <span>＋</span></button>
+        <div id="longControl" hidden>
+          <input id="tilt" type="range" min="1326" max="1470" step="1" value="1406" aria-label="万年尺度黄赤交角，步长一角分">
+          <div class="presets"><button data-angle="1326">22°06′</button><button data-angle="1406">23°26′</button><button data-angle="1470">24°30′</button></div>
+          <p>近百万年约在此范围内变化，周期约 4.1 万年。中间为教材值。</p>
+        </div>
+      </section>
+      <section><button id="polarLab">北纬 70° · 极昼极夜实验 ↗</button></section>
+      <section><h2><i></i>演示图层<button id="restore">全部重置</button></h2><div id="layers"></div></section>
+    </div>
+    <div class="grip" title="拖动调整宽度"></div>
+  </aside>
+  <aside id="right" aria-label="观测数据与讲解">
+    <div class="inside">
+      <section>
+        <h2><i></i><span id="reading">实时观测</span><span id="dayKind"></span></h2>
+        <div class="heroNumber"><strong id="big"></strong><span id="unit"></span></div>
+        <svg id="chart" viewBox="0 0 224 84" aria-label="随时间变化的观测图">
+          <defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#ffbf52" stop-opacity=".45"/><stop offset="1" stop-color="#ffbf52" stop-opacity="0"/></linearGradient></defs>
+          <path id="area" fill="url(#fill)"/><path d="M5 35H219" stroke="#577199" stroke-dasharray="3 4"/>
+          <path id="curve" fill="none" stroke="#ffc56b" stroke-width="1.8"/>
+          <path id="cursor" stroke="#d4edff" opacity=".6" stroke-dasharray="3 2"/>
+          <circle id="dot" r="4" stroke="#ffe9b8" fill="#ffae38"/>
+          <g id="ticks" fill="#9cb0c9" font-size="10"></g>
+        </svg>
+        <svg id="solarSection" viewBox="0 0 226 114" hidden aria-label="黄道面内的太阳光线始终直射在南北回归线之间的某条纬线上">
+          <defs>
+            <radialGradient id="ocean" cx=".23" cy=".28" r=".83"><stop stop-color="#319dc6"/><stop offset=".7" stop-color="#104570"/><stop offset="1" stop-color="#0c2946"/></radialGradient>
+            <marker id="beamHead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#ffca75"/></marker>
+          </defs>
+          <g transform="translate(83 57)">
+            <circle r="48" fill="url(#ocean)" stroke="#65b3dc"/>
+            <ellipse rx="23" ry="48" fill="none" stroke="#65c4f9" opacity=".27"/>
+            <path d="M0 -53V53" stroke="#bedbfd" opacity=".4"/>
+            <g id="latBands" fill="none" stroke-dasharray="3 2">
+              <path id="cancer" stroke="#ffc070"/><path id="capricorn" stroke="#7bd6fe"/>
+              <path d="M-48 0H62" stroke="#c2dcef"/>
+            </g>
+            <g fill="#cae0f2" font-size="11.5">
+              <text id="northLabel" x="67" fill="#ffcd82">北回归线</text>
+              <text x="67" y="4">赤道</text><text x="67" id="southLabel" fill="#85d9ff">南回归线</text>
+            </g>
+            <g id="beam"><path d="M-82 0H-55" stroke="#ffca75" stroke-width="2" marker-end="url(#beamHead)"/>
+              <circle cx="-48" r="10" fill="#f6b450" opacity=".33"/><circle cx="-48" r="4.5" fill="#ffce5b" stroke="#fffae0"/>
+            </g>
+          </g>
+        </svg>
+        <div id="measurements"></div>
+      </section>
+      <section class="insight">
+        <h2 id="why"></h2>
+        <div id="compare" hidden>
+          <div><span>白昼时长</span><span>夏至日</span><span>冬至日</span></div>
+          <button id="actualRow"><b>23°26′</b><span>24 时</span><span>0 时</span></button>
+          <button id="zeroRow"><b>假设 0°</b><span>12 时</span><span>12 时</span></button>
+        </div>
+        <p id="explain"></p><button id="explore"></button>
+      </section>
+    </div>
+    <div class="grip" title="拖动调整宽度"></div>
+  </aside>
+  <button class="handle" id="openLeft" aria-label="实验设置" title="实验设置 ["></button>
+  <button class="handle" id="openRight" aria-label="观测数据与讲解" title="观测数据与讲解 ]"></button>
+</main>
+<footer>
+  <div id="deck">
+    <div class="playback">
+      <button id="play" aria-label="播放"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button>
+      <div class="mode"><button data-mode="day">一天</button><button data-mode="year">一年</button></div>
+      <button id="speed" title="切换播放速度">1×</button>
+    </div>
+    <div class="clocks">
+      <label><span>日期</span><output id="dateValue"></output><input type="range" id="day" min="1" max="365" step="1" aria-label="年内日期"></label>
+      <label><span>地方太阳时</span><output id="timeValue"></output><input type="range" id="minute" min="0" max="1439" step="1" aria-label="地方太阳时"></label>
+    </div>
+    <div class="seasons"><button data-day="80">春分</button><button data-day="172">夏至</button><button data-day="266">秋分</button><button data-day="356">冬至</button></div>
+  </div>
+  <a href="../../topic/earth-motion.html#sources" class="note">大小、距离、速度及日期为教学示意 · 地表影像 NASA · 模型说明 ↗</a>
+</footer>
+<div id="stepper" hidden>
+  <div class="row" id="drag"><span id="count"></span><span>⠿ 拖动</span><button id="endGuide" aria-label="关闭讲解">×</button></div>
+  <h2 id="stepTitle"></h2><p id="stepText"></p>
+  <div class="row"><button id="prev">← 上一步</button><button id="next">下一步 →</button></div>
+</div>
+<dialog id="test" aria-label="课堂小测">
+  <div class="row"><b>课堂小测</b><span id="score"></span><button id="quit" aria-label="退出小测">×</button></div>
+  <h2 id="question"></h2><div id="options"></div><p id="feedback" aria-live="polite"></p>
+  <div class="row"><button id="review">回到模型看讲解</button><button id="forward">下一题 →</button></div>
+</dialog>
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="js/data.js?v=3"></script>
+<script src="js/textures.js?v=1"></script>
+<script src="js/astro.js?v=3"></script>
+<script src="js/planet.js?v=1"></script>
+<script src="js/globe.js?v=4"></script>
+<script src="js/tilt.js?v=2"></script>
+<script src="js/orbit.js?v=3"></script>
+<script src="js/ground.js?v=2"></script>
+<script src="js/sunpath.js?v=4"></script>
+<script src="js/descent.js?v=1"></script>
+<script src="js/app.js?v=7"></script>
+</body>
+</html>

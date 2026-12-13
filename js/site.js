@@ -35,7 +35,7 @@
       : `<div class="cover soon"><span class="emoji">${t.icon || '🧭'}</span><span class="badge">计划中</span></div>`;
     const tags = (t.tags || []).map((x) => `<span>${esc(x)}</span>`).join('');
     const acts = ok
-      ? `<div class="acts"><a class="btn sm primary" href="${base + t.model}">打开模型</a>${t.page ? `<a class="btn sm ghost" href="${base + t.page}">讲解与视频</a>` : ''}</div>`
+      ? `<div class="acts"><a class="btn sm primary" href="${base + t.model}">打开模型</a>${t.page ? `<a class="btn sm ghost" href="${base + t.page}">${t.video ? '讲解与视频' : '专题讲解'}</a>` : ''}</div>`
       : `<div class="acts"><span class="soon-note">敬请期待</span></div>`;
     return `<article class="topic ${featured ? 'featured' : ''} ${ok ? '' : 'is-soon'}">${cover}<div class="body"><small>${esc(t.book)}</small><h3>${esc(t.title)}</h3><p>${esc(t.desc)}</p>${tags ? `<div class="tags">${tags}</div>` : ''}${acts}</div></article>`;
   }
