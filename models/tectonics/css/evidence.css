@@ -1,0 +1,95 @@
+/* 真实震源剖面：所有规则限定在弹窗内，避免影响课堂主舞台。 */
+#evidence{
+  width:min(1120px,96vw);max-width:96vw;max-height:95vh;max-height:95dvh;
+  padding:20px 22px;border-color:#345878;border-radius:18px;overflow:auto;
+  color:#eef6ff;background:radial-gradient(ellipse at 18% 0%,#163650 0%,transparent 54%),#081727;
+  font-variant-numeric:tabular-nums;overscroll-behavior:contain;scrollbar-width:thin;
+  scrollbar-color:#456381 transparent;
+}
+#evidence .evHead,#evidence .evBar,#evidence .evPick,#evidence .evStepper,
+#evidence #evDetails,#evidence #evSummary{display:flex;align-items:center}
+#evidence .evHead{gap:18px}
+#evidence #evTitle{margin:0;font-size:21px;line-height:1.3;letter-spacing:.04em}
+#evidence #evTitle:before{height:19px}
+#evidence small{color:#aac3dc;font-size:12px}
+#evidence .evTabs{display:grid;grid-template-columns:repeat(4,1fr);margin-left:auto;background:#051120;
+  border:1px solid #2b455c;border-radius:11px;padding:3px;gap:2px}
+#evidence .evTabs button{font-size:14px;padding:6px clamp(14px,1.7vw,27px);border-radius:8px;white-space:nowrap}
+#evidence .evTabs [aria-pressed=false]{background:transparent;color:#b7cce2;border-color:transparent}
+#evidence .evTabs [aria-pressed=false]:hover{background:#17334a}
+#evidence #evClose{min-width:34px;height:34px;padding:0;font-size:22px;line-height:1}
+#evidence #evSummary{gap:16px;flex-wrap:wrap;margin:18px 0 11px;color:#c7d7e6;font-size:13px}
+#evidence #evName{font-size:17px;color:#f4f9ff;margin-right:auto}
+#evidence #evDeepest{border:none;color:#ffcf89;background:#352b21;border-radius:6px;padding:4px 9px;font-size:13px}
+#evidence .evPair{display:grid;grid-template-columns:minmax(0,10fr) minmax(0,13fr);gap:10px}
+#evidence .evPanel{background:#071624;border:1px solid #2b475f;border-radius:12px;overflow:hidden;min-width:0}
+#evidence .evBar{padding:0 13px;height:43px;justify-content:space-between;background:#10243a;
+  border-bottom:1px solid #2b475f;gap:6px}
+#evidence .evBar b{white-space:nowrap;font-size:14px}
+#evidence .evBar small{font-size:11px;color:#c0d2e6}
+#evidence .evEdge,#evidence .evBox{display:inline-block;vertical-align:middle;margin-right:5px}
+#evidence .evEdge{height:2px;width:14px;background:#e0e8f5}
+#evidence .evBox{height:9px;width:13px;border:1px solid var(--mint)}
+#evidence #evScale{padding:4px 9px;font-size:12px;border-color:#386079}
+#evidence #evScale:before{content:"";width:10px;height:10px;border:1px solid #6a96bd;background:#061a2c;border-radius:3px}
+#evidence #evScale[aria-pressed=true]:before{background:#69f2d8;border-color:#69f2d8;box-shadow:inset 0 0 0 2px #133337}
+#evidence canvas{width:100%;height:clamp(220px,43vh,396px);display:block;cursor:crosshair;touch-action:manipulation}
+#evidence .evPick{padding:11px 14px;border-radius:10px;gap:20px;margin:10px 0 12px;
+  background:linear-gradient(105deg,#12353f,#0d2336);border:1px solid #245158}
+#evidence .evStepper{gap:5px;color:#b5e2e7;font-size:13px}
+#evidence #evIndex{text-align:center;min-width:54px}
+#evidence .evStepper button{padding:0;width:30px;height:30px;background:#10303e;border-color:#35616b;font-size:20px}
+#evidence #evDeepest:hover,#evidence .evStepper button:hover{background:#25445b}
+#evidence #evDetails{gap:6px clamp(10px,2.4vw,27px);font-size:13px;color:#d1e3f2;flex-wrap:wrap}
+#evidence #evDetails b{color:#8cf8e1;font-size:14px}
+#evidence #evDetails b:first-child:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;
+  margin-right:9px;border:2px solid #68f3df;vertical-align:middle;background:#f2fffe;box-shadow:inset 0 0 0 2px #0a3443}
+#evidence p{line-height:1.65}
+#evidence #evNote{font-weight:500;color:#e6f2ff;font-size:14px}
+#evidence .evHint{font-size:12px;color:#9fb6ce;margin-top:5px}
+@media(max-width:870px){
+  #evidence{padding:14px}
+  #evidence .evPair{grid-template-columns:1fr 1fr}
+  #evidence .evBar{padding:0 9px}
+  #evidence #evSummary{gap:10px;margin:11px 0 9px}
+  #evidence .evPick{padding:8px 10px;gap:11px}
+  #evidence #evDetails{font-size:12px;gap:4px 12px}
+}
+@media(max-width:680px){
+  #evidence{padding:12px 10px;max-height:97dvh;border-radius:12px}
+  #evidence .evHead{flex-wrap:wrap;gap:8px}
+  #evidence #evTitle{font-size:17px}
+  #evidence .evTabs{order:3;flex-basis:100%;padding:2px}
+  #evidence .evTabs button{font-size:13px;padding:5px 4px}
+  #evidence #evClose{margin-left:auto}
+  #evidence #evSummary{gap:4px 10px;margin:8px 1px;font-size:12px}
+  #evidence #evName{font-size:14px;flex:1 0 100%}
+  #evidence #evDeepest{padding:2px 5px;font-size:12px;margin-left:auto}
+  #evidence .evPair{grid-template-columns:100%;gap:6px}
+  #evidence .evBar{height:32px}
+  #evidence .evBar b{font-size:13px}
+  #evidence #evScale{font-size:11px;padding:3px 7px}
+  #evidence canvas{height:clamp(154px,22dvh,244px)}
+  #evidence .evPick{margin:7px 0;flex-wrap:wrap;justify-content:space-between;position:relative;padding:7px 8px}
+  #evidence .evStepper{position:absolute;right:7px;top:5px;font-size:11px;gap:1px}
+  #evidence #evIndex{min-width:45px}
+  #evidence .evStepper button{width:27px;height:26px;font-size:17px}
+  #evidence #evDetails{display:grid;grid-template-columns:auto 1fr;row-gap:6px;column-gap:8px;font-size:11px;line-height:1.5}
+  #evidence #evDetails b{font-size:12px}
+  #evidence #evNote{font-size:13px}
+  #evidence .evHint{font-size:11px}
+}
+@media(max-width:360px){
+  #evidence #evDetails b:first-child:before{display:none}
+  #evidence #evDetails{font-size:10px;column-gap:4px}
+  #evidence #evDetails b{font-size:11px}
+  #evidence #evSummary{font-size:11px;column-gap:5px}
+  #evidence #evDeepest{font-size:11px}
+}
+@media(max-height:530px) and (orientation:landscape) and (min-width:681px){
+  #evidence{padding:9px 12px}
+  #evidence #evSummary{margin:5px 0}
+  #evidence .evBar{height:34px}
+  #evidence canvas{height:clamp(150px,42dvh,210px)}
+  #evidence .evPick{padding:4px 8px;margin:6px 0}
+}

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>板块运动与全球地震带 · 地理可视化课堂</title>
+<meta name="description" content="从真实震中分布辨认全球三大地震带。用交互剖面看安第斯、喜马拉雅、大西洋中脊与圣安德烈斯断层怎样形成。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌋</text></svg>">
+<link rel="stylesheet" href="../css/site.css">
+<style>
+.intro{display:grid;grid-template-columns:1fr 1fr;gap:42px;align-items:center;margin-top:27px}
+.intro .starter{display:grid;grid-template-columns:repeat(3,max-content);gap:10px}
+@media(max-width:1080px){.intro .starter{display:flex;flex-wrap:wrap}}
+@media(max-width:540px){.intro .starter{display:grid;grid-template-columns:1fr 1fr}.starter .btn{font-size:13px;padding:10px 5px}}
+.intro img{width:100%;display:block;border-radius:16px;border:1px solid var(--line)}
+.section{padding-block:40px}
+.k-grid{grid-template-columns:repeat(3,1fr)}
+.k-card{display:flex;flex-direction:column;gap:9px}
+.k-card a,.k-card h3{color:var(--c)}
+.k-card a{margin-top:auto;font-weight:600;font-size:14px}
+.k-table a,.credits a,.howto a{color:#84deff}
+main a:not(.btn):hover{text-decoration:underline}
+.credits li{margin-bottom:9px;overflow-wrap:anywhere}
+#sources p,.credits{font-size:14px}
+@media(max-width:900px){.intro,.k-grid{grid-template-columns:1fr}.intro{gap:20px}.intro img{max-width:660px}}
+</style>
+</head>
+<body data-base="../">
+<header class="nav" id="nav">
+  <a class="brand" href="../index.html"><span class="logo"></span><b>地理可视化课堂</b></a>
+  <nav><a href="#video">视频</a><a href="#belts">地震带</a><a href="#china">中国地震带</a><a href="#sections">运动与影响</a><a href="#class">课堂实验</a></nav>
+  <a class="btn sm primary" href="../models/tectonics/index.html">打开模型 →</a>
+</header>
+<main>
+<section class="t-hero">
+  <div class="crumb"><a href="../index.html">首页</a> › <a href="../index.html#topics">模型</a> › 板块运动与全球地震带</div>
+  <div class="intro">
+    <div>
+      <span class="eyebrow">湘教版 · 选择性必修 1 · 第二章 岩石圈与地表形态</span>
+      <h1>板块运动与全球地震带</h1>
+      <p>如果擦掉世界地图上的板块边界，只留下地震的震中，你能画出几条边界？从 8,688 条历史地震记录中寻找线索，再把地表切开，观察脚下的岩石圈怎样运动。</p>
+      <div class="cta starter">
+        <a class="btn primary" href="../models/tectonics/index.html">打开交互地球 →</a>
+        <a class="btn ghost" href="../models/tectonics/index.html#belts">全球地震带地图</a>
+        <a class="btn ghost" href="../models/tectonics/index.html#china">中国地震带地图</a>
+        <a class="btn ghost" href="../models/tectonics/index.html#experiment">三维剖面实验</a>
+        <a class="btn ghost" href="../models/tectonics/index.html#evidence">真实震源剖面</a>
+        <a class="btn ghost" href="#video">看 48 秒实录</a>
+      </div>
+    </div>
+    <a href="../models/tectonics/index.html#subduction"><img src="../media/tectonics-cover.jpg" alt="纳斯卡板块向南美板块下方俯冲，形成海沟和安第斯山脉的三维剖面"></a>
+  </div>
+</section>
+<section class="section" id="video">
+  <div class="head"><h2>板块运动与地震带模型操作实录</h2><p>48 秒 · 点击章节，查看地震带分布、四种剖面和河道错距实验。</p></div>
+  <div class="player">
+    <video controls preload="metadata" playsinline poster="../media/tectonics-video.jpg?v=2" aria-label="板块运动与地震带模型操作实录，含字幕和原创配乐">
+      <source src="../media/tectonics.mp4?v=2" type="video/mp4">
+      <a href="../media/tectonics.mp4?v=2">打开板块运动演示视频</a>
+    </video>
+  </div>
+  <ol class="chapters">
+    <li data-t="0"><b>0:00</b>交互地球</li>
+    <li data-t="9"><b>0:09</b>全球地震带</li>
+    <li data-t="12"><b>0:12</b>大洋板块俯冲</li>
+    <li data-t="21"><b>0:21</b>大陆板块碰撞</li>
+    <li data-t="27"><b>0:27</b>洋底扩张</li>
+    <li data-t="33"><b>0:33</b>走滑与河道错距</li>
+    <li data-t="42"><b>0:42</b>中国地震带与汶川地震</li>
+  </ol>
+</section>
+<section class="section" id="belts">
+  <div class="head"><h2>从震中分布找出三条地震带</h2><p>地下岩层发生破裂、错动的起始位置叫震源。震源正上方的地表位置叫震中。地图上的点标在震中，剖面里的点表示震源。</p></div>
+  <div class="k-grid">
+    <article class="k-card" style="--c:#ff967e"><h3>环太平洋地震带</h3><p>从南美洲西岸向北，经阿拉斯加和阿留申群岛，再沿亚洲东岸和西南太平洋岛弧向南延伸。许多深源地震发生在俯冲带。</p><a href="../models/tectonics/index.html#pacific">沿太平洋边缘找震中 →</a></article>
+    <article class="k-card" style="--c:#ffcf63"><h3>地中海—喜马拉雅地震带</h3><p>也叫欧亚地震带。从地中海一带向东，经过土耳其、伊朗和喜马拉雅山脉，经缅甸延伸至印度尼西亚附近。多处可见大陆受挤压的迹象。</p><a href="../models/tectonics/index.html#alpine">定位欧亚地震带 →</a></article>
+    <article class="k-card" style="--c:#6debdb"><h3>海岭地震带</h3><p>也叫大洋中脊地震带。沿大西洋中脊、印度洋中脊、东太平洋海隆和北冰洋海岭等分布，主要发生浅源地震。</p><a href="../models/tectonics/index.html#ridge">在海洋中央找地震 →</a></article>
+  </div>
+</section>
+<section class="section" id="china">
+  <div class="head"><h2>中国主要地震带与典型震例</h2><p>在区域地形图上比较五个主要活动地区，再单独追踪跨越西北和西南的南北地震带。彩线概括地震密集的地带，局部虚线标出代表性活动断裂。</p></div>
+  <div class="k-grid">
+    <article class="k-card" style="--c:#60e3e3"><h3>西北与西南</h3><p>从天山南北麓到祁连山、昆仑山，再沿喜马拉雅山脉看到滇西。印度板块和欧亚板块的碰撞会影响远离板块边界的内陆。</p><a href="../models/tectonics/index.html#northwest">定位南北天山 →</a></article>
+    <article class="k-card" style="--c:#ff9278"><h3>南北地震带</h3><p>从宁夏向南经甘肃、四川延伸到云南。以汶川地震为例，龙门山断裂带的活动引发强震，唐家山滑坡堵塞河道，进而形成堰塞湖。</p><a href="../models/tectonics/index.html#spine">追踪南北地震带 →</a></article>
+    <article class="k-card" style="--c:#bdb8ff"><h3>华北、东南沿海与台湾</h3><p>找出汾渭、郯庐、燕山—渤海等地震带，再比较闽粤沿岸与台湾岛附近。唐山和花莲近海地震发生的构造环境有何不同？</p><a href="../models/tectonics/index.html#china">对比六个地震实例 →</a></article>
+  </div>
+</section>
+<section class="section" id="sections">
+  <div class="head"><h2>三类板块运动会带来哪些影响？</h2><p>板块由地壳和上地幔顶部的坚硬部分组成。相邻板块可以汇聚、张裂或走滑。汇聚包括大洋岩石圈俯冲与大陆碰撞等情形，下面用四处实例对比。</p></div>
+  <div class="tbl-wrap"><table class="k-table">
+    <thead><tr><th>实例与入口</th><th>相对运动</th><th>重点看哪里</th><th>地表表现</th><th>可能的影响</th></tr></thead>
+    <tbody>
+      <tr><td><a href="../models/tectonics/index.html#subduction">安第斯山脉 ↗</a></td><td>汇聚 · 大洋板块俯冲</td><td>纳斯卡板块向南美板块之下倾斜，沿俯冲方向震源总体变深。</td><td>秘鲁—智利海沟和火山山脉</td><td>强震与火山活动。海底突然大范围升降可能引发海啸。</td></tr>
+      <tr><td><a href="../models/tectonics/index.html#collision">喜马拉雅山脉 ↗</a></td><td>汇聚 · 大陆碰撞</td><td>印度板块向北挤压欧亚板块，地壳缩短、加厚。</td><td>高大的褶皱山脉与高原</td><td>改变地势和河流坡度。山地强震可能诱发滑坡。</td></tr>
+      <tr><td><a href="../models/tectonics/index.html#rift">大西洋中脊 ↗</a></td><td>张裂 · 洋底扩张</td><td>地幔上涌并部分熔融，岩浆冷凝形成新洋壳。</td><td>水下山脉及部分地段的中央裂谷</td><td>海底火山活动、热液喷口和浅源地震。</td></tr>
+      <tr><td><a href="../models/tectonics/index.html#transform">圣安德烈斯断层 ↗</a></td><td>走滑 · 水平错动</td><td>太平洋板块与北美板块沿断层相对滑动。</td><td>河道等地表标志发生错移</td><td>走滑型地震与地表破裂，可使道路和管线错断。</td></tr>
+    </tbody>
+  </table></div>
+</section>
+<section class="section" id="class">
+  <div class="head"><h2>课堂实验</h2><p>先提出猜想，再打开图层检验。</p></div>
+  <ol class="howto">
+    <li><b>亲手挤出一座山</b>进入<a href="../models/tectonics/index.html#experiment">大陆碰撞实验</a>。先预测两枚青环会怎样移动，再按“记下读数”，把金色箭头向中间推。山升高了，两点的水平间距改变了多少格？</li>
+    <li><b>从真实地震反推俯冲方向</b>进入<a href="../models/tectonics/index.html#evidence">真实震源剖面</a>。选智利北部的记录，从 A 向 B 读震源深度，再和<a href="../models/tectonics/index.html#subduction">俯冲模型</a>对照。</li>
+    <li><b>沿震中描边</b>打开<a href="../models/tectonics/index.html#belts">全球地震带</a>，关掉示意线、板块边界和标注。描出两条震中密集带，再恢复边界核对。</li>
+    <li><b>寻找板块内部的地震</b>依次查看不同年份，把震级筛选从 5.0 改为 7.0。对比后思考，某一年没有标出地震，能说明这里以后不会发生地震吗？</li>
+    <li><b>比较两种汇聚</b>打开<a href="../models/tectonics/index.html#subduction">安第斯</a>和<a href="../models/tectonics/index.html#collision">喜马拉雅</a>剖面，点“前后对照”。哪一处有板片下沉？哪一处的黄色岩层发生了明显的褶皱？</li>
+    <li><b>追踪一段河道</b>在<a href="../models/tectonics/index.html#transform">圣安德烈斯断层</a>切换到俯视，依次点“局部闭锁”和“河道错开”。拖回原位，观察两枚青色圆环的相对位置。</li>
+  </ol>
+  <div class="cta" style="justify-content:center;margin-top:28px"><a class="btn primary" href="../models/tectonics/index.html">进入课堂模型 →</a></div>
+</section>
+<section class="section about" id="sources">
+  <div class="about-card">
+    <div>
+      <h2>模型与数据说明</h2>
+      <p>按湖南教育出版社《地理 选择性必修 1 自然地理基础》第二章第二节的六大板块框架讲解。教学图将北美与南美归为美洲板块，将印度、澳大利亚及阿拉伯等归入印度洋板块，另保留纳斯卡、菲律宾海等部分小板块。开启细分边界可查看 PB2002 的划分。</p>
+      <p>板块边界按汇聚、张裂、走滑归类。成对箭头表示相对运动，长度、速度、剖面比例与震源分布均为示意。彩色地震带是概括画法。单带筛选统计距相应示意线约 600 千米以内的记录，选区可能重叠，不能相加作为全球总数。</p>
+      <p>动手实验的标尺和曲线只表示模型内的相对变化，格数不能换算为实际距离。真实震源剖面另从地震目录中选取各矩形范围内的事件，将位置投影到 A—B 线上。横轴用经纬度，纵轴用千米，图形斜率不能直接用作板片倾角。</p>
+      <p>地震目录为 2020 年 1 月 1 日至 2024 年 12 月 31 日全球 M ≥ 5.0 的历史记录，日期按 UTC，震级采用目录首选值。原始 8,689 条，按发震时间、位置、震源深度与震级等去重后为 8,688 条。目录可能修订。本图仅供教学，不能用于地震预测或危险性判定。</p>
+    </div>
+    <div class="credits">
+      <h3>资料与署名</h3>
+      <p>中国视图选取代表性地震带、断裂和六个地震案例，不表示精确断层线或危险区范围。底图显示地形，含相邻地区。国内震例约取震中位置，采用北京时间和国内资料公布的震级，与全球目录使用的时间和震级标度可能不同。</p>
+      <ul>
+        <li>板块资料由 Peter Bird、Hugo Ahlenius / Nordpil 提供。<a href="https://doi.org/10.1029/2001GC000252">Bird（2003）PB2002</a> · <a href="https://github.com/fraxen/tectonicplates">板块与边界数据</a>。经归类、简化，遵循 <a href="https://opendatacommons.org/licenses/by/1-0/">ODC-By 1.0</a>。</li>
+        <li><a href="https://doi.org/10.5066/F7MS3QZH">USGS 与 ANSS 各台网 · 综合地震目录 ComCat</a>。其中 31 条 ISC-GEM 记录由 International Seismological Centre 和 GEM Foundation 提供，筛选取整后沿用 <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a> · <a href="https://doi.org/10.31905/D808B825">来源</a>。</li>
+        <li><a href="https://www.dsmg.gov.mo/zh-hans/seismology">澳门地球物理气象局 · 世界三大地震带</a> · <a href="https://pubs.usgs.gov/gip/dynamic/understanding.html">USGS · 板块运动</a></li>
+        <li><a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/">NASA Earth Observatory · Blue Marble 地表影像</a></li>
+        <li>中国科学院 <a href="https://www.igsnrr.ac.cn/cbkx/kpyd/zgdl/cndz/">地理科学与资源研究所</a>、<a href="https://www.ieexa.cas.cn/kp/dkpdt/200805/t20080513_5839813.html">地球环境研究所</a> · <a href="https://www.ief.ac.cn/1068/info/2020/22547.html">中国地震局地震预测研究所 · 活动断裂</a></li>
+        <li>国内震例资料 · <a href="https://data.earthquake.cn/datashare/data/zhenli/liuying/zhenli/html/zhenli017.htm">唐山</a> · <a href="https://www.dzdz.ac.cn/CN/Y2008/V30/I3/597">汶川</a> · <a href="https://www.fuzhou.gov.cn/zgfzzt/fzjzzl/fzjzzl/kpzs/201609/t20160930_212696.htm">玉树</a> · <a href="https://www.gsdzj.gov.cn/info/1026/20049.htm">积石山</a> · <a href="https://www.cea-igp.ac.cn/kydt/280467.html">乌什</a> · <a href="https://xceq.xuancheng.gov.cn/News/show/1550240.html">花莲近海</a></li>
+        <li><a href="https://www.caac.gov.cn/XWZX/MHYW/200806/t20080611_11990.html">唐家山堰塞湖</a> · <a href="https://www.noaa.gov/jetstream/tsunamis/tsunami-generation-earthquakes">NOAA · 地震与海啸</a></li>
+        <li>三维渲染 · three.js r147（MIT 协议）</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="foot"><span id="footLine"></span></footer>
+<script src="../js/topics.js?v=8"></script>
+<script src="../js/site.js?v=1"></script>
+</body>
+</html>

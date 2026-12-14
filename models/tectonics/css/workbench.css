@@ -1,0 +1,99 @@
+/* 探究工具。窄屏沿用双抽屉，实验的选择与读数留在画布下方。 */
+.isLab #stage{
+  background:
+   radial-gradient(ellipse at 52% 48%,#17446587 10%,#0b203baa 66%,transparent 86%),
+   radial-gradient(circle,#769cb727 .75px,transparent .85px) 0 0/22px 22px;
+}
+#lab:not(.twin) #mainRock canvas:first-child{filter:drop-shadow(0 13px 12px #0006)}
+#labTools #handsOn{border-color:#996d35;color:#ffdb98;background:linear-gradient(140deg,#443422,#2c2723);font-weight:650}
+#labTools #handsOn:hover,#labTools #handsOn[aria-pressed=true]{background:#ffd080;color:#182536}
+#lab.measuring #mainRock{touch-action:none}
+#lab.measuring{background:linear-gradient(0deg,#7fcaff09 1px,transparent 1px) center/27px 27px,linear-gradient(90deg,#7fcaff09 1px,transparent 1px) center/27px 27px}
+.gripNote{color:#ffcf88;font-size:12px;margin:6px 0 0}
+.realLink{width:100%;justify-content:flex-start;gap:9px;font-size:13px;padding:10px 12px;background:linear-gradient(115deg,#183657,#15283f);color:#c1e3ff;border-color:#3b6688}
+.realLink small{margin-left:auto;font:600 11px system-ui;color:#9cc8eb}
+.realLink .ico{height:19px;width:19px;stroke:#80d6ff}
+.realLink:hover{background:#1e405e}
+#legend #workPanel{
+  text-align:left;display:grid;align-items:center;grid-template-columns:minmax(92px,auto) 1fr auto;
+  min-height:76px;gap:14px;max-width:1020px;margin:auto;padding:8px 12px;
+  border:1px solid #2c555e;border-radius:13px;background:linear-gradient(110deg,#102e3b,#0e2034 63%);
+}
+#legend .measureBox{display:grid;align-content:center;min-width:92px;border-right:1px solid #43818788;padding-right:13px}
+#legend .measureBox span{font-size:12px;color:#cfedef}
+#reading{font:700 clamp(17px,1.3vw,23px)/1.43 system-ui;font-variant-numeric:tabular-nums;color:#78fae2}
+#legend .measureBox small{font-size:11px;line-height:1.1;color:#9bb6cb}
+#legend #challenge{font-size:14px;line-height:1.67;color:#f1f7ff}
+#challenge strong{color:#ffd28c;margin-right:3px}
+#challenge .choices{display:flex;gap:7px;margin-top:5px}
+#legend #challenge button{min-width:82px;background:#193b4c;border-color:#39777d;padding:5px 12px;font-size:13px;color:#abffef}
+#legend #challenge button:hover{border-color:#74e7d6}
+#legend #challenge #tryAuto{padding:3px 9px;margin-top:4px}
+#legend #retryLab{color:#c4dbed}
+@container(max-width:740px){
+  #labTools{gap:5px}
+  #labTools button,#labTools #compareRock{padding-inline:8px}
+  #legend #workPanel{gap:10px;padding:7px 9px}
+  #legend .measureBox{min-width:76px;padding-right:6px}
+  #legend #challenge{font-size:13px}
+}
+@container(max-width:590px){
+  #labTools .seg{gap:0}
+  #labTools button,#labTools #compareRock{padding:5px 6px;font-size:12px}
+  .isLab .navigate{gap:3px}
+  #legend #workPanel{grid-template-columns:80px 1fr;gap:4px 10px;padding:7px}
+  #legend .measureBox{grid-column:1;grid-row:1}
+  #legend #retryLab{grid-column:1;grid-row:2;padding:3px 8px;font-size:11px;margin-right:11px}
+  #legend #challenge{grid-column:2;grid-row:1/3;font-size:13px;line-height:1.5}
+  #legend #challenge button{padding:5px 8px;min-width:64px;font-size:12px}
+}
+@container(max-width:358px){
+  #labTools button,#labTools #compareRock{padding-inline:4px;font-size:11.5px}
+}
+@media(max-height:530px) and (orientation:landscape){
+  #legend #workPanel{min-height:46px;padding:4px 10px;gap:8px}
+  #legend #challenge{font-size:12px;line-height:1.4}
+  #legend #challenge div,#legend #challenge .choices{display:inline-flex;align-items:center;gap:5px;margin:0 2px}
+  #legend #challenge button{padding:3px 6px;font-size:11px;min-width:50px}
+  #legend .measureBox{display:flex;gap:8px;align-items:center}
+  #legend .measureBox small{display:none}
+  #reading{font-size:14px}
+}
+
+#info.recording .coach,#info.recording .outcome,.isLab:has(.measuring) .gripNote{display:none}
+#info #labRecord .cardTitle{font-size:18px;line-height:1.48;margin:8px 0 9px}
+#labRecord .chartTitle{display:flex;align-items:center;justify-content:space-between;margin:16px 0 6px;font-size:12px;color:#98b4c9}
+#labRecord .chartTitle b{color:#9cffe6;font-weight:600}
+#trace{width:100%;display:block;border:1px solid #294259;border-radius:9px;background:#071728}
+.logPair,.logActions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.logPair{font-size:12px;color:#b7cddd;margin:14px 0 7px}
+.logPair>div+div{border-left:1px solid #33506b;padding-left:12px}
+.logPair b{display:block;font-size:18px;font-weight:600;color:#83f3d8;font-variant-numeric:tabular-nums}
+#savedMark{color:#ffda90}
+#difference{color:#cbdfef;font-size:12px;line-height:1.65;min-height:21px}
+.logActions{margin:9px 0 12px}
+.logActions button{font-size:12px;padding:7px 3px}
+#mark{background:#16453f;color:#a5ffe8;border-color:#35776c}
+#labRecord .units{color:#99b7ce;font-size:12px;line-height:1.64}
+#legend #challenge .openField{color:#9ee1fb;background:#142f46;border-color:#315571;display:inline-flex;margin-left:7px;padding:2px 7px;font-size:12px}
+@media(max-height:760px){
+  #labRecord{padding-block:12px}
+  #labRecord .chartTitle{margin-top:9px}
+  .logPair{margin-block:6px}
+  .logActions{margin-block:6px}
+  #labRecord p{line-height:1.6}
+  #labRecord .units{font-size:11px}
+}
+
+@media(min-width:1101px) and (max-height:807px) {
+  .recording .labLinks{gap:5px;padding-bottom:9px}
+  .recording .labLinks button{min-height:28px;padding-block:5px}
+  #info.recording .cardTitle{font-size:16px}
+  #info.recording #labRecord{padding-block:11px}
+  #info.recording #trace{max-height:130px}
+}
+@media(min-width:1101px) and (max-height:755px) {
+  #info.recording .units{margin:0}
+  #info.recording #trace{max-height:115px}
+  #info.recording #labRecord{padding-bottom:7px}
+}

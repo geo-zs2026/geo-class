@@ -66,6 +66,21 @@ window.TOPICS = [
     page: 'topic/earth-motion.html',
   },
   {
+    id: 'tectonics', status: 'ready',
+    volume: '选择性必修1',
+    book: '湘教版 · 选择性必修1 · 第二章 岩石圈与地表形态',
+    title: '板块运动与全球地震带',
+    desc: '点选六大板块，找出全球三大地震带和中国主要地震带。亲手推拉板块、测量地形变化，对照真实震源剖面，回看汶川等地震实例。',
+    tags: ['地震带', '中国地震', '板块构造', '三维剖面', '动手实验', '震源深度', '课堂小测'],
+    cover: 'media/tectonics-cover.jpg',
+    model: 'models/tectonics/index.html',
+    page: 'topic/tectonics.html',
+    video: {
+      src: 'media/tectonics.mp4?v=2', poster: 'media/tectonics-video.jpg?v=2', length: '0:48',
+      chapters: [[0,'交互地球'],[9,'全球地震带'],[12,'大洋板块俯冲'],[21,'大陆板块碰撞'],[27,'洋底扩张'],[33,'走滑与河道错距'],[42,'中国地震带与汶川地震']],
+    },
+  },
+  {
     id: 'heating', status: 'soon', icon: '☀️',
     volume: '必修第一册',
     book: '湘教版 · 必修第一册 · 第三章 地球上的大气',

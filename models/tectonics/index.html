@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>板块运动与全球地震带 · 地理可视化课堂</title>
+<meta name="description" content="旋转地球，定位六大板块、全球地震带和真实震中。用四个可拖动的三维剖面观察板块俯冲、碰撞、张裂和走滑。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌋</text></svg>">
+<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="stylesheet" href="css/evidence.css?v=1">
+<link rel="stylesheet" href="css/workbench.css?v=2">
+</head>
+<body>
+<header>
+  <a class="icon" href="../../topic/tectonics.html" aria-label="返回专题" title="返回专题" data-icon="back"></a>
+  <div class="brand"><h1>板块运动与全球地震带</h1><small>湘教版 · 选择性必修 1 · 第二章</small></div>
+  <nav aria-label="教学场景">
+    <button data-view="plates" data-icon="layers">板块运动</button>
+    <button data-view="belts" data-icon="pulse">全球地震带</button>
+    <button data-view="china" data-icon="map">中国地震带</button>
+    <button data-view="lab" data-icon="cube" title="四种板块运动 · 三维实验">运动与影响</button>
+  </nav>
+  <div class="actions">
+    <button id="guide" data-icon="guide" title="分步讲解"><span>分步讲解</span></button>
+    <button id="quiz" data-icon="quiz" title="课堂小测"><span>课堂小测</span></button>
+    <button id="project" data-icon="expand" title="收起两侧面板（T）" aria-label="投屏模式"></button>
+  </div>
+</header>
+<main>
+  <div id="shade" hidden></div>
+  <aside id="left">
+    <div class="drawerTitle"><strong>演示选项</strong><button data-side="left" aria-label="关闭选项">×</button></div>
+    <div id="controls"></div><div class="grip"></div>
+  </aside>
+  <div id="middle">
+    <div class="toolbar">
+      <button class="drawerBtn" data-side="left" data-icon="options">选项</button>
+      <div id="projections" class="seg"><button data-proj="globe" data-icon="globe">地球</button><button data-proj="map" data-icon="map">平面图</button></div>
+      <span id="labName"></span>
+      <div id="labTools" hidden>
+        <div class="seg" role="group" aria-label="剖面视角">
+          <button data-camera="follow" title="根据教学步骤自动调整镜头">跟随</button>
+          <button data-camera="solid">立体</button>
+          <button data-camera="front">正视</button>
+          <button data-camera="top">俯视</button>
+        </div>
+        <button id="handsOn" aria-pressed="false" title="沿箭头直接推动板块，测量地形变化">动手实验</button>
+        <button id="compareRock" aria-pressed="false" title="同角度比较运动前后">前后对照</button>
+      </div>
+      <div class="navigate"><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button><button id="reset" data-icon="reset" title="复位视角" aria-label="复位视角"></button></div>
+      <button class="drawerBtn" data-side="right" data-icon="book">讲解</button>
+    </div>
+    <div id="stage">
+      <div id="atlas"><canvas id="surface"></canvas><canvas id="overlay" aria-label="拖动地图，点击板块或震中" tabindex="0"></canvas></div>
+      <canvas id="china" aria-label="中国主要地震带，点选标注可放大" hidden></canvas>
+      <div id="lab" hidden></div>
+      <div id="tooltip" hidden></div>
+      <div id="status" hidden></div>
+    </div>
+    <div id="legend"></div>
+    <div id="player"></div>
+    <button class="handle" data-side="left" title="收起左栏 ["></button>
+    <button class="handle" data-side="right" title="收起右栏 ]"></button>
+  </div>
+  <aside id="right"><div class="drawerTitle"><strong>观察与讲解</strong><button data-side="right" aria-label="关闭讲解">×</button></div><div id="info"></div><div class="grip"></div></aside>
+</main>
+<footer><span id="source"></span> <a href="../../topic/tectonics.html#sources">数据来源与说明 ↗</a></footer>
+<article id="walk" hidden>
+  <div class="grab"><b id="count"></b><button id="end" aria-label="关闭分步讲解">×</button></div>
+  <h3 id="stepName"></h3><p id="stepBody"></p>
+  <div class="row"><button id="prev">← 上一步</button><button class="primary" id="next">下一步 →</button></div>
+</article>
+<dialog id="test" aria-labelledby="question">
+  <div class="row"><b>课堂小测</b><span id="score"></span><button id="quit" aria-label="关闭小测">×</button></div>
+  <h3 id="question"></h3><div id="options"></div><p id="feedback" aria-live="polite"></p><div class="row"><span id="points"></span><button id="forward" class="primary">下一题 →</button></div>
+</dialog>
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="../earth-motion/js/textures.js?v=1"></script>
+<script src="js/boundaries.js?v=1"></script>
+<script src="js/quakes.js?v=1"></script>
+<script src="js/data.js?v=7"></script>
+<script src="js/quiz.js?v=2"></script>
+<script src="js/atlas.js?v=4"></script>
+<script src="js/lab.js?v=7"></script>
+<script src="js/china.js?v=2"></script>
+<script src="js/sections.js?v=5"></script>
+<script src="js/evidence.js?v=1"></script>
+<script src="js/workbench.js?v=2"></script>
+<script src="js/studio.js?v=5"></script>
+<script src="js/app.js?v=10"></script>
+</body>
+</html>
